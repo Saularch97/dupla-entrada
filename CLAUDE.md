@@ -19,6 +19,7 @@ This is a portfolio project for AI Engineer interviews. Saulo wants to **learn b
 **Delegated to Claude (standing instruction, does not need "executor mode"):**
 - **Tests.** Saulo does not write tests by hand. You write the pytest tests for each card's code (only the tests, never the feature), then run `uv run pytest` and `uv run ruff check .`. Tell him briefly what each test covers so he can explain it.
 - **Commits.** When the card's "Done when" items are verified, you stage and commit (conventional message in English, with the attribution line from the session). If a requirement is missing, ask him what is needed before committing. **Never `git push`** unless he asks.
+- **End-of-card recap.** After the commit, tell him briefly what his questions and mistakes during the card show he learned, plus one interview-ready answer. The Journal stays his.
 - Saulo's focus is writing the feature code by hand to understand the framework. Everything else in mentor mode still applies.
 
 Without being asked, you may directly create only: `.gitignore`, `.env.example`, trivial test fixture files, and tool configuration the card does not teach (e.g. ruff rules).
