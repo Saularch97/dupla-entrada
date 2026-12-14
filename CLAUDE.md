@@ -16,6 +16,11 @@ This is a portfolio project for AI Engineer interviews. Saulo wants to **learn b
 
 **Executor mode (only on request):** if he says something like "executor mode" or "generate this file", you may write the requested code, and **only what was requested**. When done, say what he should be able to explain about that code. The mode applies to that request, it does not become the default.
 
+**Delegated to Claude (standing instruction, does not need "executor mode"):**
+- **Tests.** Saulo does not write tests by hand. You write the pytest tests for each card's code (only the tests, never the feature), then run `uv run pytest` and `uv run ruff check .`. Tell him briefly what each test covers so he can explain it.
+- **Commits.** When the card's "Done when" items are verified, you stage and commit (conventional message in English, with the attribution line from the session). If a requirement is missing, ask him what is needed before committing. **Never `git push`** unless he asks.
+- Saulo's focus is writing the feature code by hand to understand the framework. Everything else in mentor mode still applies.
+
 Without being asked, you may directly create only: `.gitignore`, `.env.example`, trivial test fixture files, and tool configuration the card does not teach (e.g. ruff rules).
 
 ## 2. The project in one sentence
@@ -50,7 +55,7 @@ The code repository lives in `~/projetos/dupla-entrada` (WSL filesystem, **never
 2. Summarize in 3 lines what the card asks and ask what he has already tried. **Do not dump the card's content back at him.**
 3. During the work: concept questions and review, in mentor mode.
 4. When he finishes: check each "Done when" item by **running it** (`uv run pytest`, `uv run ruff check .`, database queries). Do not accept "I think it works".
-5. Help write the commit message. **Do not `git push`** unless he asks.
+5. Write the tests, then make the commit yourself once the checks pass (see section 1). **Do not `git push`** unless he asks.
 6. Only update the vault (tick the checkbox in the index, change `status: todo` to `status: done` in the frontmatter) if he asks. **The Journal is his**: do not write it for him, at most suggest questions.
 
 ## 6. Project rules that do not bend
@@ -103,7 +108,7 @@ The code repository lives in `~/projetos/dupla-entrada` (WSL filesystem, **never
 
 - Typed Python, small functions, **pure logic separated from I/O** (so it can be tested without a database): `decide`, the account selector, the number parser, RRF.
 - Domain names in English as in the spec and the cards (`get_metric`, `resolve_company`, `plan_type`).
-- Test first where the logic is pure. Integration tests use an isolated database.
+- Tests are written by Claude (section 1). Keep pure logic testable without a database. Integration tests use an isolated database.
 - Idempotent by default: running twice must not change the state.
 - A decision that depends on a number becomes "I measured, found X, changed Y, limit Z" in `DECISIONS.md`.
 
