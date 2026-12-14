@@ -57,3 +57,18 @@ def test_missing_database_url_fails_loudly(
         config_cls(_env_file=None)
 
     assert exc_info.value.errors()[0]["loc"] == ("database_url",)
+
+
+def test_ignores_unrelated_keys_in_env_file(
+    config_cls, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """docker compose reads POSTGRES_* from the same .env; Config must not choke."""
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "POSTGRES_USER=dupla\nDATABASE_URL=postgresql://file:file@localhost/file\n"
+    )
+
+    settings = config_cls(_env_file=env_file)
+
+    assert settings.database_url == "postgresql://file:file@localhost/file"
