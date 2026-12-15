@@ -43,7 +43,11 @@ def test_checksum_changes_with_any_edit():
 def test_the_repo_has_the_expected_migrations():
     names = [p.name for p in list_migration_files(MIGRATIONS_DIR)]
 
-    assert names[:2] == ["000_extensions.sql", "001_init.sql"]
+    assert names[:3] == [
+        "000_extensions.sql",
+        "001_init.sql",
+        "002_current_dfp_document_view.sql",
+    ]
 
 
 # --- Integration: isolated schema --------------------------------------------
@@ -77,10 +81,11 @@ def tables(conn: psycopg.Connection) -> set[str]:
 
 @pytest.mark.integration
 def test_first_run_applies_everything_and_second_run_does_nothing(conn):
+    on_disk = [p.name for p in list_migration_files(MIGRATIONS_DIR)]
     first = migrate(conn)
     second = migrate(conn)
 
-    assert first == ["000_extensions.sql", "001_init.sql"]
+    assert first == on_disk  # every file in sql/, in order
     assert second == []
     assert {
         "company",
@@ -91,7 +96,9 @@ def test_first_run_applies_everything_and_second_run_does_nothing(conn):
         "ingest_run",
         "schema_migrations",
     } <= tables(conn)
-    assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (2,)
+    assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (
+        len(on_disk),
+    )
 
 
 @pytest.mark.integration
