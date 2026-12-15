@@ -228,16 +228,16 @@ def test_unknown_company_and_unknown_scale_are_refused(schema_conn):
 
 
 @pytest.mark.integration
-def test_only_one_current_document_per_company_and_date(schema_conn):
-    insert = """
-        INSERT INTO dfp_document (doc_id, cvm_code, ref_date, version, doc_category, received_at, is_current)
-        VALUES (%s, 1023, '2025-12-31', %s, 'DFP', '2026-02-11', %s)
-    """
-    schema_conn.execute(insert, (1, 1, True))
-    schema_conn.execute(insert, (2, 2, False))  # a restated version that is not current
+def test_the_unused_is_current_column_is_gone_and_the_view_still_works(schema_conn):
+    columns = schema_conn.execute(
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_schema = current_schema() AND table_name = 'dfp_document'"
+    ).fetchall()
 
-    with pytest.raises(psycopg.errors.UniqueViolation):
-        schema_conn.execute(insert, (3, 3, True))
+    assert "is_current" not in {name for (name,) in columns}
+    assert schema_conn.execute(
+        "SELECT count(*) FROM v_current_dfp_document"
+    ).fetchone() == (0,)
 
 
 @pytest.mark.integration
