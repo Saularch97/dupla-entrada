@@ -29,4 +29,7 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["scripts"]
-markers = ["integration: needs the database from `docker compose up -d`"]
+markers = [
+    "integration: needs the database from `docker compose up -d`",
+    "network: downloads from the real CVM; runs only with RUN_NETWORK_TESTS=1",
+]
