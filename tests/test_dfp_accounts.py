@@ -349,3 +349,18 @@ def test_one_file_failing_does_not_undo_files_already_loaded(conn, tmp_path):
         count(conn, f"source_file = '{BPA}'") == 1
     )  # BPA (sorted first) was committed
     assert count(conn, f"source_file = '{DRE}'") == 0
+
+
+@pytest.mark.integration
+def test_two_files_load_even_if_the_connection_already_has_a_transaction_open(
+    conn, tmp_path
+):
+    """Regression: ON COMMIT DROP does not fire inside an outer transaction (found by E12)."""
+    zip_path = make_zip(tmp_path, {BPA: [line("1")], DRE: [line("3.01")]})
+    conn.execute(
+        "SELECT 1"
+    )  # opens a transaction: conn.transaction() is now a savepoint
+
+    stats = load_accounts(conn, zip_path, tmp_path / "rejects")
+
+    assert [s.loaded for s in stats] == [1, 1]

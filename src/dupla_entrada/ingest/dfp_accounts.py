@@ -186,6 +186,9 @@ def load_file(
     )
 
     with conn.transaction():
+        # If the caller already has a transaction open, conn.transaction() is only a savepoint and
+        # ON COMMIT DROP would not fire between files: always start from a clean staging table.
+        conn.execute("DROP TABLE IF EXISTS pg_temp.stage_account")
         conn.execute(CREATE_STAGE)
         with (
             conn.cursor() as cursor,
@@ -211,12 +214,14 @@ def load_file(
         cursor = conn.execute(UPSERT)
         stats.written = cursor.rowcount
 
+        # Every key of this file must now exist in the database. Counting by source_file would be
+        # wrong: rows of an older version stay (history is kept), so the table can hold more.
         in_db = conn.execute(
-            "SELECT count(*) FROM dfp_account WHERE source_file = %s", (member,)
+            f"SELECT count(*) FROM (SELECT DISTINCT {KEY_SQL} FROM stage_account) k JOIN dfp_account USING ({KEY_SQL})"
         ).fetchone()[0]  # type: ignore[index]
         if in_db != stats.loaded:
             raise ReconciliationError(
-                f"{member}: {in_db} rows in the database, expected {stats.loaded}"
+                f"{member}: {in_db} keys found in the database, expected {stats.loaded}"
             )
 
         previous = conn.execute(
