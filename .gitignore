@@ -1,5 +1,7 @@
 # Data (CVM downloads, samples, dumps): never committed
 data/
+# Test fixtures live in tests/data and are committed.
+!tests/data/
 
 # Secrets
 .env

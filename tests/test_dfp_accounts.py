@@ -129,7 +129,7 @@ def conn() -> Iterator[psycopg.Connection]:
     admin = psycopg.connect(settings.database_url, autocommit=True)
     admin.execute(f"CREATE SCHEMA {schema}")
     connection = psycopg.connect(
-        settings.database_url, options=f"-c search_path={schema}"
+        settings.database_url, options=f"-c search_path={schema},public"
     )
     migrate(connection)
     connection.execute(

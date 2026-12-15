@@ -1,0 +1,37 @@
+name,expected,note
+Itaú,19348,short brand name; Itaúsa is a different company
+Itau Unibanco,19348,no accent; two cancelled companies share the name
+Itaúsa,7617,a different company from Itaú
+BB,1023,abbreviation: only the manual alias table can know it
+Banco do Brasil,1023,exact legal name
+Petrobrás,9512,accent variant
+Petrobras,9512,trade name
+Banco,AMBIGUOUS,generic word: hundreds of banks
+Santander,20532,legal name is "Banco Santander (Brasil)"; cancelled Santander entities exist
+Banco Santander,20532,
+Bradesco,906,cancelled Bradesco entities exist
+Vale,4170,short exact name; Valetron and Valmet are different
+Vale S.A.,4170,legal suffix is ignored
+Ambev,23264,an old cancelled company was also called Ambev
+WEG,5410,three letters
+Magazine Luiza,22470,
+Magalu,22470,brand alias
+Telefônica,17671,
+Vivo,17671,brand of Telefônica Brasil
+Localiza,AMBIGUOUS,two active companies: Fleet and Rent a Car
+Localiza Fleet,24813,
+Banco Votorantim,28126,
+Americanas,20990,active company vs a cancelled Lojas Americanas
+Jalles Machado,25496,D-02 universe
+BTG Pactual,22616,two active BTG Pactual companies exist
+Banco BTG Pactual S.A.,22616,
+33.000.167/0001-01,9512,CNPJ of Petrobras
+19348,19348,CD_CVM typed as the query
+Empresa Inexistente XYZ,NOTFOUND,not in the registry
+Brasil,AMBIGUOUS,appears in many names
+Petrobas,9512,typo
+Itau Unibanko,19348,typo
+Magazine Luisa,22470,typo
+Bradesko,906,typo
+Banco Imaginario Ltda,NOTFOUND,no such company
+Xyz Participacoes,NOTFOUND,no such company
