@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "langgraph>=1.3.3",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
 ]
@@ -26,4 +27,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+pythonpath = ["scripts"]
 markers = ["integration: needs the database from `docker compose up -d`"]
