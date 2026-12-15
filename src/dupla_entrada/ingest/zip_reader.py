@@ -55,6 +55,9 @@ class AccountRow(BaseModel):
     version: int = Field(validation_alias="VERSAO")
     period_order: PeriodOrder = Field(validation_alias="ORDEM_EXERC")
     account_code: str = Field(validation_alias="CD_CONTA", min_length=1)
+    column_name: str = Field(
+        default="", validation_alias="COLUNA_DF"
+    )  # only DMPL has it
     account_name: str = Field(validation_alias="DS_CONTA")
     original_value: Decimal = Field(validation_alias="VL_CONTA")
     scale: Scale = Field(validation_alias="ESCALA_MOEDA")
