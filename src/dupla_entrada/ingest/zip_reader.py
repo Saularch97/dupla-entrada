@@ -89,9 +89,16 @@ class AccountRow(BaseModel):
         return None if value == "" else value
 
     @property
+    def effective_scale(self) -> Scale:
+        """Per-share accounts (3.99 and children) are in reais even when the file says MIL (F1-09)."""
+        if self.account_code == "3.99" or self.account_code.startswith("3.99."):
+            return Scale.UNIT
+        return self.scale
+
+    @property
     def value_brl(self) -> Decimal:
-        """Value in reais: the original value times the scale. Exact, no float."""
-        return self.original_value * SCALE_FACTOR[self.scale]
+        """Value in reais: the original value times the effective scale. Exact, no float."""
+        return self.original_value * SCALE_FACTOR[self.effective_scale]
 
 
 @dataclass

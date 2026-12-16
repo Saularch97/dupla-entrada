@@ -217,3 +217,26 @@ def test_reading_as_utf_8_would_break_the_accents(tmp_path):
     with pytest.raises(UnicodeDecodeError):
         raw.decode("utf-8")
     assert "Demonstração" in raw.decode("latin-1")
+
+
+@pytest.mark.parametrize(
+    ("account_code", "expected_brl"),
+    [
+        ("3.99.01.01", Decimal("4.05")),  # per share: reais, never scaled
+        ("3.99", Decimal("4.05")),
+        ("3.01", Decimal(4050)),  # a normal account in MIL
+        ("3.990", Decimal(4050)),  # not a child of 3.99
+    ],
+)
+def test_per_share_accounts_ignore_the_thousand_scale(account_code, expected_brl):
+    raw = dict(
+        zip(
+            HEADER.split(";"),
+            make_line(ESCALA_MOEDA="MIL", CD_CONTA=account_code, VL_CONTA="4.05").split(
+                ";"
+            ),
+            strict=True,
+        )
+    )
+
+    assert AccountRow.model_validate(raw).value_brl == expected_brl

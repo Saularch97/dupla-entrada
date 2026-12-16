@@ -99,7 +99,7 @@ def to_db_row(
     return (
         account.cvm_code, account.ref_date, account.version, statement, scope,
         PERIOD_ORDERS[account.period_order], account.account_code, account.column_name,
-        account.account_name, account.original_value, SCALES[account.scale], account.value_brl,
+        account.account_name, account.original_value, SCALES[account.effective_scale], account.value_brl,
         account.period_start, account.fiscal_year_end, account.is_fixed_account, source_file,
     )  # fmt: skip
 
