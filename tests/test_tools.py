@@ -34,7 +34,7 @@ from dupla_entrada.tools.schemas import MetricName, NumericResult, Scope
             "patrimônio líquido do Banco do Brasil em 2025",
             MetricName.EQUITY,
             2025,
-            "banco brasil",
+            "banco do brasil",
         ),
         ("lucro por ação da Vale em 2025", MetricName.EPS, 2025, "vale"),
         ("ROE da WEG em 2025", MetricName.ROE, 2025, "weg"),
@@ -269,3 +269,10 @@ def test_milestone_m1_the_cli_answers_itau_with_value_period_scope_version_and_s
     assert "versão do documento: 2" in text
     assert "dfp_cia_aberta_DRE_con_2025.csv" in text
     assert "Fonte: CVM" in text
+
+
+def test_stopwords_are_only_stripped_at_the_edges_of_the_company_name():
+    """Regression found by E4: 'Argo Transmissão de Energia' lost its 'de' and no longer matched exactly."""
+    parsed = parse_question("lucro líquido da Argo Transmissão de Energia S/A em 2025")
+
+    assert parsed.company_text == "argo transmissao de energia s/a"

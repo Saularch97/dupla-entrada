@@ -101,7 +101,15 @@ def parse_question(question: str) -> ParsedQuestion:
     )
     rest = re.sub(rf"\b{phrase[0]}\b", " ", plain)
     rest = rest.replace(year.group(0), " ")
-    words = [w for w in re.split(r"\s+", rest) if w and w not in STOPWORDS]
+    rest = re.sub(r"[?!,;]", " ", rest)
+    words = [w for w in re.split(r"\s+", rest) if w]
+    while (
+        words and words[0] in STOPWORDS
+    ):  # connectors between the metric and the name: "da", "do"...
+        words.pop(0)
+    while words and words[-1] in STOPWORDS:  # "em" before the year
+        words.pop()
+    # Words INSIDE a name stay: "Banco do Brasil" and "Argo Transmissão de Energia" must match exactly.
     company_text = " ".join(words).strip(" ?.,")
     if not company_text:
         raise ParseError("Não encontrei a empresa na pergunta.")

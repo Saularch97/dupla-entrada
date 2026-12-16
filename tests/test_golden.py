@@ -7,29 +7,38 @@ from pathlib import Path
 
 import pytest
 
-from dupla_entrada.evals import golden
+from dupla_entrada.evals import adversarial, golden
 from dupla_entrada.evals.golden import expected_value, file_sha256, is_test_company
 
 GOLDEN = Path("golden")
 
 
-def test_golden_does_not_import_the_code_it_tests():
-    """The circularity guard: the independent script must not use metrics, the database, the loader or the tools."""
-    tree = ast.parse(Path(golden.__file__).read_text(encoding="utf-8"))
+@pytest.mark.parametrize("module", [golden, adversarial])
+def test_golden_does_not_import_the_code_it_tests(module):
+    """The circularity guard: the independent scripts must not use metrics, the database, the loader or the tools."""
+    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
     imported = {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     imported |= {
         a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
     }
 
-    forbidden = [m for m in imported if m.startswith(("dupla_entrada", "psycopg"))]
+    allowed = {
+        "dupla_entrada.evals.golden"
+    }  # adversarial builds on the independent golden reader
+    forbidden = [
+        m
+        for m in imported
+        if m.startswith(("dupla_entrada", "psycopg")) and m not in allowed
+    ]
     assert forbidden == []
 
 
 def test_the_frozen_test_file_has_not_changed():
     """E1 to E3 test split: if this fails, someone regenerated or edited it. Never tune while looking at test."""
-    expected = (GOLDEN / "golden_numeric_test.sha256").read_text().split()[0]
+    for name in ("golden_numeric_test", "golden_derived_test"):
+        expected = (GOLDEN / f"{name}.sha256").read_text().split()[0]
 
-    assert file_sha256(GOLDEN / "golden_numeric_test.jsonl") == expected
+        assert file_sha256(GOLDEN / f"{name}.jsonl") == expected, name
 
 
 def read(name: str) -> list[dict]:
@@ -116,3 +125,20 @@ def test_bank_cash_is_level_2():
     assert expected_value(
         "cash", {"1.01": ("Caixa e Equivalentes de Caixa", Decimal(7))}, is_bank=True
     ) == Decimal(7)
+
+
+def test_adversarial_cases_cover_every_kind_and_are_numerous_enough():
+    cases = read("adversarial_cases.jsonl")
+
+    assert len(cases) >= 60
+    assert {c["kind"] for c in cases} == {
+        "ambiguous",
+        "unknown_company",
+        "no_period",
+        "restated",
+        "scope",
+        "non_calendar",
+        "not_applicable",
+        "parse",
+    }
+    assert len({c["id"] for c in cases}) == len(cases)

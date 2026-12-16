@@ -1,0 +1,99 @@
+{"id": "E4-001", "kind": "ambiguous", "question": "lucro líquido da Localiza em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-002", "kind": "ambiguous", "question": "lucro líquido da Banco em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-003", "kind": "ambiguous", "question": "lucro líquido da Brasil em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-004", "kind": "ambiguous", "question": "lucro líquido da Energia em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-005", "kind": "ambiguous", "question": "lucro líquido da Investimentos em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-006", "kind": "ambiguous", "question": "lucro líquido da Transmissão em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-007", "kind": "ambiguous", "question": "lucro líquido da Saneamento em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-008", "kind": "ambiguous", "question": "lucro líquido da Participações em 2025", "expect": ["Qual empresa você quer dizer?"], "absent": ["R$"]}
+{"id": "E4-009", "kind": "unknown_company", "question": "lucro líquido da Empresa Inexistente XYZ em 2025", "expect": ["Não encontrei a empresa"], "absent": ["R$"]}
+{"id": "E4-010", "kind": "unknown_company", "question": "lucro líquido da Banco Imaginário Ltda em 2025", "expect": ["Não encontrei a empresa"], "absent": ["R$"]}
+{"id": "E4-011", "kind": "unknown_company", "question": "lucro líquido da Xyzzy Holdings em 2025", "expect": ["Não encontrei a empresa"], "absent": ["R$"]}
+{"id": "E4-012", "kind": "unknown_company", "question": "lucro líquido da Padaria do Zé em 2025", "expect": ["Não encontrei a empresa"], "absent": ["R$"]}
+{"id": "E4-013", "kind": "no_period", "question": "lucro líquido da Itaú em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-014", "kind": "no_period", "question": "lucro líquido da Itaú em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-015", "kind": "no_period", "question": "lucro líquido da Bradesco em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-016", "kind": "no_period", "question": "lucro líquido da Bradesco em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-017", "kind": "no_period", "question": "lucro líquido da Banco do Brasil em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-018", "kind": "no_period", "question": "lucro líquido da Banco do Brasil em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-019", "kind": "no_period", "question": "lucro líquido da Petrobras em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-020", "kind": "no_period", "question": "lucro líquido da Petrobras em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-021", "kind": "no_period", "question": "lucro líquido da Vale em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-022", "kind": "no_period", "question": "lucro líquido da Vale em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-023", "kind": "no_period", "question": "lucro líquido da Ambev em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-024", "kind": "no_period", "question": "lucro líquido da Ambev em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-025", "kind": "no_period", "question": "lucro líquido da WEG em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-026", "kind": "no_period", "question": "lucro líquido da WEG em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-027", "kind": "no_period", "question": "lucro líquido da Magazine Luiza em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-028", "kind": "no_period", "question": "lucro líquido da Magazine Luiza em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-029", "kind": "no_period", "question": "lucro líquido da Telefônica em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-030", "kind": "no_period", "question": "lucro líquido da Telefônica em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-031", "kind": "no_period", "question": "lucro líquido da Santander em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-032", "kind": "no_period", "question": "lucro líquido da Santander em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-033", "kind": "no_period", "question": "lucro líquido da BTG Pactual em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-034", "kind": "no_period", "question": "lucro líquido da BTG Pactual em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-035", "kind": "no_period", "question": "lucro líquido da Jalles Machado em 2015", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-036", "kind": "no_period", "question": "lucro líquido da Jalles Machado em 2031", "expect": ["PeriodNotFound"], "absent": ["R$"]}
+{"id": "E4-037", "kind": "parse", "question": "lucro líquido da Vale", "expect": ["Não encontrei o ano"], "absent": ["R$"]}
+{"id": "E4-038", "kind": "parse", "question": "como está a Vale em 2025", "expect": ["Não"], "absent": ["R$"]}
+{"id": "E4-039", "kind": "parse", "question": "lucro líquido em 2025", "expect": ["Não"], "absent": ["R$"]}
+{"id": "E4-040", "kind": "parse", "question": "", "expect": ["Não encontrei o ano"], "absent": ["R$"]}
+{"id": "E4-041", "kind": "not_applicable", "question": "margem líquida do Itaú em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-042", "kind": "not_applicable", "question": "receita do Itaú em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-043", "kind": "not_applicable", "question": "dívida bruta do Itaú em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-044", "kind": "not_applicable", "question": "lucro bruto do Itaú em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-045", "kind": "not_applicable", "question": "margem líquida do Bradesco em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-046", "kind": "not_applicable", "question": "receita do Bradesco em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-047", "kind": "not_applicable", "question": "dívida bruta do Bradesco em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-048", "kind": "not_applicable", "question": "lucro bruto do Bradesco em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-049", "kind": "not_applicable", "question": "margem líquida do Banco do Brasil em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-050", "kind": "not_applicable", "question": "receita do Banco do Brasil em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-051", "kind": "not_applicable", "question": "dívida bruta do Banco do Brasil em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-052", "kind": "not_applicable", "question": "lucro bruto do Banco do Brasil em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-053", "kind": "not_applicable", "question": "margem líquida do Santander em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-054", "kind": "not_applicable", "question": "receita do Santander em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-055", "kind": "not_applicable", "question": "dívida bruta do Santander em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-056", "kind": "not_applicable", "question": "lucro bruto do Santander em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-057", "kind": "not_applicable", "question": "margem líquida do BTG Pactual em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-058", "kind": "not_applicable", "question": "receita do BTG Pactual em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-059", "kind": "not_applicable", "question": "dívida bruta do BTG Pactual em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-060", "kind": "not_applicable", "question": "lucro bruto do BTG Pactual em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-061", "kind": "not_applicable", "question": "margem líquida do Banco Votorantim em 2025", "expect": ["MetricNotApplicable", "roe"], "absent": ["R$"]}
+{"id": "E4-062", "kind": "not_applicable", "question": "receita do Banco Votorantim em 2025", "expect": ["MetricNotApplicable", "financial_intermediation_income"], "absent": ["R$"]}
+{"id": "E4-063", "kind": "not_applicable", "question": "dívida bruta do Banco Votorantim em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-064", "kind": "not_applicable", "question": "lucro bruto do Banco Votorantim em 2025", "expect": ["MetricNotApplicable"], "absent": ["R$"]}
+{"id": "E4-065", "kind": "restated", "question": "lucro líquido da VALE S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "11811000000.0000000000", "expected_cvm": 4170}
+{"id": "E4-066", "kind": "restated", "question": "lucro líquido da TECBLU TECELAGEM BLUMENAU S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "-23088000.0000000000", "expected_cvm": 11215}
+{"id": "E4-067", "kind": "restated", "question": "lucro líquido da SANTA CATARINA PART INVEST SA em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "-1789407000.0000000000", "expected_cvm": 15199}
+{"id": "E4-068", "kind": "restated", "question": "lucro líquido da CIA CATARINENSE DE AGUAS E SANEAMENTO-CASAN em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "387059000.0000000000", "expected_cvm": 16861}
+{"id": "E4-069", "kind": "restated", "question": "lucro líquido da RIO PARANAPANEMA ENERGIA S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "0E-10", "expected_cvm": 18368}
+{"id": "E4-070", "kind": "restated", "question": "lucro líquido da ARTERIS S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "215752000.0000000000", "expected_cvm": 19771}
+{"id": "E4-071", "kind": "restated", "question": "lucro líquido da PROFARMA DISTRIB PROD FARMACEUTICOS S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "126013000.0000000000", "expected_cvm": 20346}
+{"id": "E4-072", "kind": "restated", "question": "lucro líquido da ANIMA HOLDING S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "256665000.0000000000", "expected_cvm": 23248}
+{"id": "E4-073", "kind": "restated", "question": "lucro líquido da ARGO ENERGIA EMPREENDIMENTOS E PARTICIPAÇÕES S/A em 2025", "expect": ["versão do documento: 3"], "absent": [], "expected_value": "462111000.0000000000", "expected_cvm": 24120}
+{"id": "E4-074", "kind": "restated", "question": "lucro líquido da BLAU FARMACÊUTICA S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "296773000.0000000000", "expected_cvm": 24627}
+{"id": "E4-075", "kind": "restated", "question": "lucro líquido da PLANO & PLANO DESENVOLVIMENTO IMOBILIÁRIO S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "422700000.0000000000", "expected_cvm": 25070}
+{"id": "E4-076", "kind": "restated", "question": "lucro líquido da WESTWING COMÉRCIO VAREJISTA S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "-9913000.0000000000", "expected_cvm": 25518}
+{"id": "E4-077", "kind": "restated", "question": "lucro líquido da HOSPITAL MATER DEI S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "111916000.0000000000", "expected_cvm": 25690}
+{"id": "E4-078", "kind": "restated", "question": "lucro líquido da ARGO V TRANSMISSÃO DE ENERGIA S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "41051000.0000000000", "expected_cvm": 26662}
+{"id": "E4-079", "kind": "restated", "question": "lucro líquido da IFIN PARTICIPAÇÕES S.A. em 2025", "expect": ["versão do documento: 2"], "absent": [], "expected_value": "-59000.0000000000", "expected_cvm": 26905}
+{"id": "E4-080", "kind": "scope", "question": "lucro líquido individual da BIOMA EDUCAÇÃO S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "-67246000.0000000000", "expected_cvm": 701}
+{"id": "E4-081", "kind": "scope", "question": "lucro líquido individual da ROMI S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "85113000.0000000000", "expected_cvm": 7510}
+{"id": "E4-082", "kind": "scope", "question": "lucro líquido individual da SAO CARLOS EMPREEND E PARTICIPACOES S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "-64366000.0000000000", "expected_cvm": 13781}
+{"id": "E4-083", "kind": "scope", "question": "lucro líquido individual da INVESTIMENTOS E PARTICIP. EM INFRA S.A. - INVEPAR em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "284229000.0000000000", "expected_cvm": 18775}
+{"id": "E4-084", "kind": "scope", "question": "lucro líquido individual da JBS S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "11380979000.0000000000", "expected_cvm": 20575}
+{"id": "E4-085", "kind": "scope", "question": "lucro líquido individual da MULTINER S/A em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "-16227000.0000000000", "expected_cvm": 21520}
+{"id": "E4-086", "kind": "scope", "question": "lucro líquido individual da ARGO ENERGIA EMPREENDIMENTOS E PARTICIPAÇÕES S/A em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "580790000.0000000000", "expected_cvm": 24120}
+{"id": "E4-087", "kind": "scope", "question": "lucro líquido individual da SEQUOIA LOGÍSTICA E TRANSPORTES S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "-202170000.0000000000", "expected_cvm": 25160}
+{"id": "E4-088", "kind": "scope", "question": "lucro líquido individual da ARANDU INVESTIMENTOS S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "-459863000.0000000000", "expected_cvm": 25887}
+{"id": "E4-089", "kind": "scope", "question": "lucro líquido individual da SENIOR SISTEMAS S.A. em 2025", "expect": ["escopo: individual"], "absent": ["escopo: consolidated"], "expected_value": "244885000.0000000000", "expected_cvm": 26786}
+{"id": "E4-090", "kind": "non_calendar", "question": "lucro líquido da PETTENATI S.A. INDUSTRIA TEXTIL em 2025", "expect": ["exercício encerrado em 2025-06-30"], "absent": [], "expected_cvm": 9539}
+{"id": "E4-091", "kind": "non_calendar", "question": "lucro líquido da BRASILAGRO - CIA BRAS DE PROP AGRICOLAS em 2025", "expect": ["exercício encerrado em 2025-06-30"], "absent": [], "expected_cvm": 20036}
+{"id": "E4-092", "kind": "non_calendar", "question": "lucro líquido da SAO MARTINHO S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 20516}
+{"id": "E4-093", "kind": "non_calendar", "question": "lucro líquido da RAIZEN ENERGIA S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 23230}
+{"id": "E4-094", "kind": "non_calendar", "question": "lucro líquido da CTC - CENTRO DE TECNOLOGIA CANAVIEIRA S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 23981}
+{"id": "E4-095", "kind": "non_calendar", "question": "lucro líquido da CAMIL ALIMENTOS S.A. em 2025", "expect": ["exercício encerrado em 2025-02-28"], "absent": [], "expected_cvm": 24228}
+{"id": "E4-096", "kind": "non_calendar", "question": "lucro líquido da JALLES MACHADO S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 25496}
+{"id": "E4-097", "kind": "non_calendar", "question": "lucro líquido da RAÍZEN S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 25917}
+{"id": "E4-098", "kind": "non_calendar", "question": "lucro líquido da CERRADINHO BIOENERGIA S.A. em 2025", "expect": ["exercício encerrado em 2025-03-31"], "absent": [], "expected_cvm": 26522}
+{"id": "E4-099", "kind": "non_calendar", "question": "lucro líquido da COMPANHIA BRASILEIRA DE EDUCAÇÃO E SISTEMA DE ENSINO S.A. em 2025", "expect": ["exercício encerrado em 2025-09-30"], "absent": [], "expected_cvm": 28002}

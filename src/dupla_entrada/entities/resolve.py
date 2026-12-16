@@ -18,6 +18,7 @@ Source of the data: CVM, Portal Dados Abertos, ODbL license ("Fonte: CVM").
 import csv
 import re
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import psycopg
@@ -30,6 +31,26 @@ STAGE_EXACT = ("cvm_code", "cnpj", "alias")
 FLOOR = 0.5  # below this a trigram hit is noise (0.4 let generic words like "banco" through)
 ACCEPT = 0.6  # minimum score to answer without asking
 MARGIN = 0.1  # the best must beat the second company by this much
+
+
+def token_coverage(query: str, alias: str, min_ratio: float = 0.8) -> float:
+    """Fraction of the query words that appear (or nearly appear, for typos) in the alias. Pure.
+
+    word_similarity alone lets one shared generic word carry a match ("xyzzy holdings" ~ "alfa holdings").
+    Multiplying by this coverage punishes the words of the query that the alias does not have.
+    """
+    words = query.split()
+    if not words:
+        return 0.0
+    candidates = alias.split()
+    covered = sum(
+        any(
+            SequenceMatcher(None, word, other).ratio() >= min_ratio
+            for other in candidates
+        )
+        for word in words
+    )
+    return covered / len(words)
 
 
 @dataclass(frozen=True)
@@ -136,11 +157,12 @@ ORDER BY a.cvm_code, a.alias
 # word_similarity(query, alias) is high when the query is a word-bounded part of a longer name
 # ("Santander" inside "Banco Santander (Brasil)"); plain similarity() punishes the extra words.
 _TRIGRAM = """
-SELECT a.cvm_code, a.alias, c.status, word_similarity(normalize_name(%(q)s), normalize_name(a.alias)) AS score
+SELECT a.cvm_code, a.alias, c.status, word_similarity(normalize_name(%(q)s), normalize_name(a.alias)) AS score,
+       normalize_name(%(q)s) AS query_norm, normalize_name(a.alias) AS alias_norm
 FROM company_alias a JOIN company c USING (cvm_code)
 WHERE normalize_name(%(q)s) <%% normalize_name(a.alias)
 ORDER BY score DESC, a.cvm_code
-LIMIT 100
+LIMIT 300
 """
 
 
@@ -190,9 +212,18 @@ def candidates(
         "SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)",
         (str(floor),),
     )
-    fuzzy = _rows_to_candidates(
-        conn.execute(_TRIGRAM, {"q": text}).fetchall(), "trigram"
-    )
+    rows = conn.execute(_TRIGRAM, {"q": text}).fetchall()
+    # score = word_similarity x the share of query words the alias covers (see token_coverage).
+    fuzzy = [
+        Candidate(
+            row[0],
+            row[1],
+            float(row[3]) * token_coverage(row[4], row[5]),
+            "trigram",
+            row[2] in ACTIVE_STATUSES,
+        )
+        for row in rows
+    ]
     # No exact hit, or only cancelled ones: keep the fuzzy hits so decide() can see a living match.
     exact_codes = {c.cvm_code for c in exact}
     return exact + [c for c in fuzzy if c.cvm_code not in exact_codes]

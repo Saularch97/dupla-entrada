@@ -24,6 +24,7 @@ from dupla_entrada.entities.resolve import (
     decide,
     load_manual_aliases,
     resolve,
+    token_coverage,
 )
 
 # --- decide(): pure ----------------------------------------------------------------
@@ -285,3 +286,26 @@ def test_the_golden_names_never_resolve_to_a_wrong_company():
     correct = sum(result == "correct" for result in results.values())
     assert wrong == []  # the costly error: answering with the wrong company
     assert correct / len(results) >= 0.9
+
+
+# --- regression found by E4: one shared generic word must not carry a match ------------------------
+
+
+def test_token_coverage_counts_the_query_words_the_alias_has():
+    assert token_coverage("xyzzy holdings", "alfa holdings") == 0.5
+    assert token_coverage("santander", "banco santander brasil") == 1.0
+    assert token_coverage("petrobas", "petrobras") == 1.0  # a typo still covers
+    assert token_coverage("", "x") == 0.0
+
+
+@pytest.mark.integration
+def test_a_shared_generic_word_is_not_enough_to_resolve(conn):
+    add = conn.execute
+    add(
+        "INSERT INTO company (cvm_code, cnpj, legal_name, status) VALUES (900, '90', 'ALFA HOLDINGS S.A.', 'ATIVO')"
+    )
+    add("INSERT INTO company_alias VALUES (900, 'ALFA HOLDINGS S.A.', 'legal_name')")
+    conn.commit()
+
+    assert resolve(conn, "Xyzzy Holdings") == NotFound()
+    assert resolve(conn, "Alfa Holdings").candidate.cvm_code == 900  # type: ignore[union-attr]

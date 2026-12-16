@@ -44,13 +44,17 @@ def is_test_company(cvm_code: int) -> bool:
 
 
 def read_statement(
-    zip_path: Path, statement: str, scope_code: str, year: int = 2025
+    zip_path: Path,
+    statement: str,
+    scope_code: str,
+    year: int = 2025,
+    order: str = LATEST,
 ) -> list[dict]:
     name = f"dfp_cia_aberta_{statement}_{scope_code}_{year}.csv"
     with zipfile.ZipFile(zip_path) as archive:
         text = io.TextIOWrapper(archive.open(name), encoding="latin-1", newline="")
         return [
-            r for r in csv.DictReader(text, delimiter=";") if r["ORDEM_EXERC"] == LATEST
+            r for r in csv.DictReader(text, delimiter=";") if r["ORDEM_EXERC"] == order
         ]
 
 
@@ -67,7 +71,7 @@ def bank_codes(registry_path: Path) -> set[int]:
 Line = tuple[str, str, Decimal]  # account code, account name, value in reais
 
 
-def load_lines(zip_path: Path) -> tuple[dict, set]:
+def load_lines(zip_path: Path, order: str = LATEST) -> tuple[dict, set]:
     """lines[(cvm, ref_date, scope, statement)] = {account_code: (name, value)}, highest version only.
 
     Also returns the keys that the raw file contradicts itself on (two values, same key).
@@ -77,7 +81,7 @@ def load_lines(zip_path: Path) -> tuple[dict, set]:
     names: dict[tuple, str] = {}
     for statement in ("BPA", "BPP", "DRE"):
         for scope_code, scope in SCOPES:
-            for row in read_statement(zip_path, statement, scope_code):
+            for row in read_statement(zip_path, statement, scope_code, order=order):
                 cvm, ref, version = (
                     int(row["CD_CVM"]),
                     row["DT_REFER"],
@@ -200,6 +204,63 @@ def build_cases(
     return cases, skipped
 
 
+def build_derived_cases(
+    zip_path: Path = ZIP_PATH, registry: Path = REGISTRY
+) -> list[dict]:
+    """E2: net_margin, roe and yoy_growth computed here from raw values, with plain Decimal arithmetic."""
+    now, conflicts = load_lines(zip_path)
+    before, conflicts_before = load_lines(zip_path, order="PENÚLTIMO")
+    banks = bank_codes(registry)
+    cases = []
+    for cvm, ref in sorted({(c, r) for c, r, _, _ in now}):
+        scope = (
+            "consolidated"
+            if any((cvm, ref, "consolidated", s) in now for s in ("DRE", "BPP", "BPA"))
+            else "individual"
+        )
+        is_bank = cvm in banks
+
+        def value(
+            metric: str,
+            lines: dict,
+            bad: set,
+            _cvm=cvm,
+            _ref=ref,
+            _scope=scope,
+            _bank=is_bank,
+        ) -> Decimal | None:
+            doc = (_cvm, _ref, _scope, STATEMENT_OF[metric][0])
+            return (
+                None
+                if doc in bad
+                else expected_value(metric, lines.get(doc, {}), _bank)
+            )
+
+        net = value("net_income", now, conflicts)
+        revenue, equity = (
+            value("revenue", now, conflicts),
+            value("equity", now, conflicts),
+        )
+        net_before = value("net_income", before, conflicts_before)
+        wanted = {
+            "net_margin": None
+            if is_bank or net is None or not revenue
+            else net / revenue,
+            "roe": None
+            if net is None or equity is None or equity <= 0
+            else net / equity,
+            "yoy_growth": None
+            if net is None or not net_before
+            else (net - net_before) / abs(net_before),
+        }
+        for metric, expected in wanted.items():
+            if expected is not None:
+                cases.append({"case_id": f"{cvm}-{ref}-{metric}-{scope}", "cvm_code": cvm, "metric": metric, "ref_date": ref,
+                              "scope": scope, "base_metric": "net_income" if metric == "yoy_growth" else None,
+                              "expected_value": str(expected)})  # fmt: skip
+    return cases
+
+
 def write_golden(out_dir: Path = OUT_DIR) -> dict:
     cases, skipped = build_cases()
     out_dir.mkdir(exist_ok=True)
@@ -212,10 +273,18 @@ def write_golden(out_dir: Path = OUT_DIR) -> dict:
             "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
             encoding="utf-8",
         )
+    derived = build_derived_cases()
+    for name, is_test in (("dev", False), ("test", True)):
+        rows = [c for c in derived if is_test_company(c["cvm_code"]) == is_test]
+        (out_dir / f"golden_derived_{name}.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+            encoding="utf-8",
+        )
     return {
         "dev": len(split["dev"]),
         "test": len(split["test"]),
         "unavailable": sum(c["expected_unavailable"] for c in cases),
+        "derived": len(derived),
         **skipped,
     }
 
