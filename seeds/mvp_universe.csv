@@ -1,0 +1,31 @@
+cvm_code,name,reason
+19348,Itaú Unibanco,D-02 bank
+906,Bradesco,D-02 bank
+1023,Banco do Brasil,D-02 bank
+20532,Santander Brasil,D-02 bank
+22616,BTG Pactual,D-02 bank
+9512,Petrobras,D-02
+4170,Vale,D-02
+23264,Ambev,D-02
+5410,WEG,D-02
+17671,Telefônica Brasil,D-02
+25496,Jalles Machado,D-02 fiscal year not ending in December
+18660,CPFL Energia,proposal: electric utility
+20010,Equatorial,proposal: electric utility
+15253,Energisa,proposal: electric utility
+2453,Cemig,proposal: electric utility
+14311,Copel,proposal: electric utility
+18627,Sanepar,proposal: sanitation
+22470,Magazine Luiza,proposal: retail
+8133,Lojas Renner,proposal: retail
+5258,Raia Drogasil,proposal: retail
+14460,Cyrela,proposal: construction
+20915,MRV,proposal: construction
+16659,Porto Seguro,proposal: insurer
+23159,BB Seguridade,proposal: insurer holding
+13986,Suzano,proposal: pulp and paper
+3980,Gerdau,proposal: steel
+19739,Localiza,proposal: services
+17450,Rumo,proposal: logistics
+7617,Itaúsa,proposal: holding
+24392,Hapvida,proposal: health
