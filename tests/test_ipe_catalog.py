@@ -156,7 +156,7 @@ def test_load_is_idempotent_and_keeps_the_download_work(conn, tmp_path):
 
     first = load_catalog(conn, [path], tmp_path)
     conn.execute(
-        "UPDATE ipe_document SET sha256 = 'abc', download_status = 'downloaded' WHERE sequence_no = 1"
+        "UPDATE ipe_document SET sha256 = 'abc', download_status = 'ok' WHERE sequence_no = 1"
     )
     conn.commit()
     second = load_catalog(conn, [path], tmp_path)
@@ -165,7 +165,7 @@ def test_load_is_idempotent_and_keeps_the_download_work(conn, tmp_path):
     assert second.written == 0
     assert conn.execute(
         "SELECT sha256, download_status FROM ipe_document WHERE sequence_no = 1"
-    ).fetchone() == ("abc", "downloaded")
+    ).fetchone() == ("abc", "ok")
     assert conn.execute(
         "SELECT download_status FROM ipe_document WHERE sequence_no = 2"
     ).fetchone() == ("pending",)
