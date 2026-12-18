@@ -1,0 +1,85 @@
+{
+ "note": "20 simple pt-BR dev queries for choosing the embedding model (F2-06). Relevant = the single IPE document in `sequence_no`. Written by Claude from the first lines of each document. Not the E6 eval (F2-10).",
+ "queries": [
+  {
+   "query": "Quais são as projeções do Itaú para 2026?",
+   "sequence_no": 998029
+  },
+  {
+   "query": "O Bradesco vai aumentar o capital social com subscrição das controladoras?",
+   "sequence_no": 1074191
+  },
+  {
+   "query": "O que a Petrobras informou sobre a transação envolvendo as ações da Braskem da Novonor?",
+   "sequence_no": 1001545
+  },
+  {
+   "query": "Até quando vai o novo programa de recompra de ações do Itaú?",
+   "sequence_no": 997903
+  },
+  {
+   "query": "Em qual portal o Itaú passou a divulgar seus fatos relevantes?",
+   "sequence_no": 1043134
+  },
+  {
+   "query": "A Copel pediu para sair da bolsa de valores latino-americanos de Madri?",
+   "sequence_no": 1093829
+  },
+  {
+   "query": "Que ofício a Cemig recebeu do acionista controlador?",
+   "sequence_no": 829079
+  },
+  {
+   "query": "Qual o crescimento anual composto da ação da Equatorial desde o IPO?",
+   "sequence_no": 816573
+  },
+  {
+   "query": "O que o Banco do Brasil respondeu à B3 sobre os processos de aumento de capital do banco de Santa Catarina?",
+   "sequence_no": 1038673
+  },
+  {
+   "query": "Relatório fiscal da Petrobras de 2025 sobre tributos e participações governamentais pagos",
+   "sequence_no": 1014086
+  },
+  {
+   "query": "A Hapvida respondeu ao ofício da CVM sobre a notícia publicada na imprensa?",
+   "sequence_no": 1117360
+  },
+  {
+   "query": "Como está a taxa de lesões registráveis da Vale em segurança em comparação com os pares?",
+   "sequence_no": 816989
+  },
+  {
+   "query": "A Sanepar enviou a relação de precatórios para o orçamento da União?",
+   "sequence_no": 764411
+  },
+  {
+   "query": "Qual a participação de mercado da Porto Seguro no seguro auto em novembro de 2025?",
+   "sequence_no": 992950
+  },
+  {
+   "query": "Quem foi eleito para o comitê de auditoria da Lojas Renner?",
+   "sequence_no": 889603
+  },
+  {
+   "query": "O que o estatuto da Equatorial diz sobre nome, objeto, sede e duração da companhia?",
+   "sequence_no": 766670
+  },
+  {
+   "query": "Quando a Cemig foi constituída segundo o estatuto social?",
+   "sequence_no": 753185
+  },
+  {
+   "query": "A que segmento de governança corporativa da B3 o Bradesco aderiu, segundo o estatuto?",
+   "sequence_no": 1016784
+  },
+  {
+   "query": "Quais são as diretrizes da política de dividendos da Copel?",
+   "sequence_no": 1069984
+  },
+  {
+   "query": "Qual foi o lucro líquido ajustado do BTG Pactual em 2025?",
+   "sequence_no": 999397
+  }
+ ]
+}
