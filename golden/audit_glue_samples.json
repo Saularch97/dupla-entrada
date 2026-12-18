@@ -1,0 +1,365 @@
+{
+ "note": "30 random changed tokens per approach, judged by reading (Claude, 2026-12-18). 'incomplete' = right split but another glue left in the token.",
+ "samples": [
+  {
+   "approach": "regex",
+   "before": "ConsolidadasA",
+   "after_when_judged": "Consolidadas A",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "construçãoOs",
+   "after_when_judged": "construção Os",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "trabalhistas.Esses",
+   "after_when_judged": "trabalhistas. Esses",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "venda.(b)Análise",
+   "after_when_judged": "venda.(b) Análise",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "Companhia(viii)Analisar",
+   "after_when_judged": "Companhia(viii) Analisar",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "RiscosValmir",
+   "after_when_judged": "Riscos Valmir",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "justo.(b)Avaliação",
+   "after_when_judged": "justo.(b) Avaliação",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "seguintes:Entendimento",
+   "after_when_judged": "seguintes: Entendimento",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "operacionalEm",
+   "after_when_judged": "operacional Em",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "SouzaThiago",
+   "after_when_judged": "Souza Thiago",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "(6)Outros",
+   "after_when_judged": "(6) Outros",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "BarsiConselheiroAlex",
+   "after_when_judged": "Barsi Conselheiro Alex",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "Companhia.Tecnologia",
+   "after_when_judged": "Companhia. Tecnologia",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "auditoria.Avaliação",
+   "after_when_judged": "auditoria. Avaliação",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "Comitê.Atualmente,",
+   "after_when_judged": "Comitê. Atualmente,",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "pagarA",
+   "after_when_judged": "pagar A",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "011609/O-8Natacha",
+   "after_when_judged": "011609/O-8 Natacha",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "saúdeVeja",
+   "after_when_judged": "saúde Veja",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "consolidadas.Base",
+   "after_when_judged": "consolidadas. Base",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "PintoCoordenador",
+   "after_when_judged": "Pinto Coordenador",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "futura.Como",
+   "after_when_judged": "futura. Como",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "ZancopéConselheiroMárcio",
+   "after_when_judged": "Zancopé Conselheiro Márcio",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "daT4F",
+   "after_when_judged": "da T4F",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "desempenho.Com",
+   "after_when_judged": "desempenho. Com",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "estaduais.Como",
+   "after_when_judged": "estaduais. Como",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "vigente.Consideramos",
+   "after_when_judged": "vigente. Consideramos",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "AzevedoMembro",
+   "after_when_judged": "Azevedo Membro",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "daFapes.Nessas",
+   "after_when_judged": "da Fapes. Nessas",
+   "label": "correct"
+  },
+  {
+   "approach": "regex",
+   "before": "COMPLIANCE1.IntroduçãoEm",
+   "after_when_judged": "COMPLIANCE1.Introdução Em",
+   "label": "incomplete"
+  },
+  {
+   "approach": "regex",
+   "before": "auditoriaParte",
+   "after_when_judged": "auditoria Parte",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "distribuiçãode",
+   "after_when_judged": "distribuição de",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "informaçãosuplementar",
+   "after_when_judged": "informação suplementar",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "consideradasrelevantes",
+   "after_when_judged": "consideradas relevantes",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "provisiona",
+   "after_when_judged": "provision a",
+   "label": "wrong"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "resoluçõesregulatórias",
+   "after_when_judged": "resoluções regulatórias",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "reuniõesextraordinárias",
+   "after_when_judged": "reuniões extraordinárias",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "osseguintes",
+   "after_when_judged": "os seguintes",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "dosprincipais",
+   "after_when_judged": "dos principais",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "alinhadasregistro",
+   "after_when_judged": "alinhadas registro",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "responsávelpor",
+   "after_when_judged": "responsável por",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "erespectivas",
+   "after_when_judged": "e respectivas",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "eposteriormente",
+   "after_when_judged": "e posteriormente",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "informaçõesincluídas",
+   "after_when_judged": "informações incluídas",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "foramconsiderados",
+   "after_when_judged": "foram considerados",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "auditorpela",
+   "after_when_judged": "auditor pela",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "existeincerteza",
+   "after_when_judged": "existe incerteza",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "paraconclusão",
+   "after_when_judged": "para conclusão",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "oficiaisdivulgados",
+   "after_when_judged": "oficiais divulgados",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "monitoramentoda",
+   "after_when_judged": "monitoramento da",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "comoinformação",
+   "after_when_judged": "como informação",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "foramsubmetidas",
+   "after_when_judged": "foram submetidas",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "naelaboração",
+   "after_when_judged": "na elaboração",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "visaassegurar",
+   "after_when_judged": "visa assegurar",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "suasimplementações",
+   "after_when_judged": "suas implement ações",
+   "label": "wrong"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "passivosassumidos",
+   "after_when_judged": "passivos assumidos",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "maissignificativos",
+   "after_when_judged": "mais significativos",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "exercíciosocial",
+   "after_when_judged": "exercício social",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "normascontábeis",
+   "after_when_judged": "normas contábeis",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "demudanças",
+   "after_when_judged": "de mudanças",
+   "label": "correct"
+  },
+  {
+   "approach": "vocabulary",
+   "before": "foiproposto",
+   "after_when_judged": "foi proposto",
+   "label": "correct"
+  }
+ ]
+}
