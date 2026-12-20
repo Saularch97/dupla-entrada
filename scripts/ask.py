@@ -9,6 +9,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
 
 from dupla_entrada.config import settings
+from dupla_entrada.freshness import freshness_line
 from dupla_entrada.graph.agent import build_agent, run_config
 from dupla_entrada.rag.embed import VOYAGE_4, Embedder
 from dupla_entrada.rag.generate import make_llm
@@ -30,6 +31,7 @@ def main() -> None:
         settings.tools_database_url,
         InMemorySaver(),
         InMemoryStore(),
+        source_line=freshness_line(settings.tools_database_url),
     )
     config = run_config("cli")
     for event in agent.stream(
