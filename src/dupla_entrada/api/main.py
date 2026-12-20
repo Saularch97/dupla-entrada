@@ -202,9 +202,9 @@ def production_backend() -> Backend:
         key(settings.openai_api_key),
     )
     agent = build_agent(
-        llm, Embedder(VOYAGE_4), Reranker(), settings.database_url, saver, store
+        llm, Embedder(VOYAGE_4), Reranker(), settings.tools_database_url, saver, store
     )
-    return Backend(agent, store, db_resolver(settings.database_url), stack.close)
+    return Backend(agent, store, db_resolver(settings.tools_database_url), stack.close)
 
 
 def app_from_env() -> FastAPI:

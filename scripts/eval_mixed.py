@@ -77,7 +77,7 @@ def main() -> None:
         llm,
         Embedder(VOYAGE_4),
         Reranker(),
-        settings.database_url,
+        settings.tools_database_url,
         InMemorySaver(),
         InMemoryStore(),
     )

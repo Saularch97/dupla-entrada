@@ -4,12 +4,23 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Config(BaseSettings):
     database_url: str
+    readonly_database_url: str | None = (
+        None  # role with SELECT only; the agent's tools use it
+    )
+    readonly_password: SecretStr | None = (
+        None  # used only by scripts/create_readonly_role.py
+    )
     voyage_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     generation_provider: str = "openai"  # "openai" or "anthropic"
     generation_model: str = ""  # empty: use the provider default below
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def tools_database_url(self) -> str:
+        """What the agent's tools connect with: the read-only role when it is configured."""
+        return self.readonly_database_url or self.database_url
 
 
 settings = Config()
