@@ -26,12 +26,13 @@ MAX_VERIFY_RETRIES = (
 )
 
 
-class PlanItem(TypedDict):
+class PlanItem(TypedDict, total=False):
     """One unit of numeric work, the payload of a `Send` (company x metric x period)."""
 
     cvm_code: int
     metric: str
     fiscal_year: int
+    base_metric: str | None  # only for yoy_growth: the metric whose growth is asked
 
 
 class MetricOutcome(TypedDict, total=False):
