@@ -244,7 +244,12 @@ def test_cli_answer_on_the_isolated_schema(conn):  # noqa: F811
 def test_langchain_tools_expose_names_enums_and_descriptions():
     tools = {t.name: t for t in build_tools("postgresql://unused")}
 
-    assert set(tools) == {"resolve_company", "get_metric", "list_periods"}
+    assert set(tools) == {
+        "resolve_company",
+        "get_metric",
+        "list_periods",
+        "get_audit_report",
+    }
     schema = tools["get_metric"].args_schema.model_json_schema()  # type: ignore[union-attr]
     assert "net_income" in json.dumps(
         schema

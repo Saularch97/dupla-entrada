@@ -103,6 +103,9 @@ class ChunkMeta:
     version: int
     link: str
     doc_type: str
+    opinion_type: str | None = (
+        None  # audit reports only: TP_RELAT_AUD, filterable (RN-21)
+    )
 
 
 @dataclass(frozen=True)

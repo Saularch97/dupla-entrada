@@ -15,6 +15,10 @@ class Filters:
 
     cvm_code: int | None = None
     category: str | None = None
+    # audit reports: unqualified, qualified, disclaimer, adverse
+    opinion_type: str | None = None
+    # `chunk.ref` must be one of these (report sections such as "basis_for_opinion")
+    sections: tuple[str, ...] | None = None
     ref_date_from: date | None = None
     ref_date_to: date | None = None  # inclusive
     delivered_from: date | None = (
@@ -28,6 +32,7 @@ class Filters:
             for key, value in (
                 ("cvm_code", self.cvm_code),
                 ("category", self.category),
+                ("opinion_type", self.opinion_type),
             )
             if value is not None
         }
@@ -38,6 +43,9 @@ def where_clause(filters: Filters | None) -> tuple[str, dict]:
     filters = filters or Filters()
     conditions = ["metadata @> %(f_eq)s::jsonb"]
     params: dict = {"f_eq": json.dumps(filters.equality())}
+    if filters.sections is not None:
+        conditions.append("ref = ANY(%(f_sections)s)")
+        params["f_sections"] = list(filters.sections)
     if filters.ref_date_from is not None:
         conditions.append("(metadata->>'ref_date')::date >= %(f_from)s")
         params["f_from"] = filters.ref_date_from

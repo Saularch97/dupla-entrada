@@ -112,3 +112,36 @@ class PeriodsResponse(BaseModel):
     company_name: str
     periods: list[PeriodInfo]
     attribution: str = ATTRIBUTION
+
+
+class AuditOpinion(StrEnum):
+    """Class of the auditor's opinion, from `TP_RELAT_AUD` (never inferred from the text)."""
+
+    UNQUALIFIED = "unqualified"  # Sem Ressalva
+    QUALIFIED = "qualified"  # Com Ressalva
+    DISCLAIMER = "disclaimer"  # Negativa de Opinião
+    ADVERSE = "adverse"  # Adverso
+
+
+class Passage(BaseModel):
+    """A cited passage of the auditor's report: which chunk, which section, what it says."""
+
+    chunk_id: str
+    origin: str
+    section: str
+    text: str
+    score: float
+
+
+class AuditReportResponse(BaseModel):
+    cvm_code: int
+    company_name: str
+    ref_date: date
+    version: int
+    opinion: AuditOpinion
+    is_modified: bool
+    passages: list[Passage] = Field(
+        default=[],
+        description="Why, for a modified opinion, when an explainer was given",
+    )
+    attribution: str = ATTRIBUTION

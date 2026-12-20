@@ -43,6 +43,13 @@ class ListPeriodsInput(BaseModel):
     cvm_code: int = Field(description="CD_CVM returned by resolve_company")
 
 
+class GetAuditReportInput(BaseModel):
+    cvm_code: int = Field(description="CD_CVM returned by resolve_company")
+    fiscal_year: int = Field(
+        description="Year in which the fiscal year ENDS, e.g. 2025"
+    )
+
+
 def build_tools(database_url: str) -> list[StructuredTool]:
     def run(function: Callable[..., dict], **kwargs: object) -> dict:
         with psycopg.connect(database_url) as conn:
@@ -70,6 +77,9 @@ def build_tools(database_url: str) -> list[StructuredTool]:
     def list_periods(cvm_code: int) -> dict:
         return run(core.list_periods, cvm_code=cvm_code)
 
+    def get_audit_report(cvm_code: int, fiscal_year: int) -> dict:
+        return run(core.get_audit_report, cvm_code=cvm_code, fiscal_year=fiscal_year)
+
     return [
         StructuredTool.from_function(
             resolve_company, name="resolve_company", args_schema=ResolveCompanyInput,
@@ -82,5 +92,9 @@ def build_tools(database_url: str) -> list[StructuredTool]:
         StructuredTool.from_function(
             list_periods, name="list_periods", args_schema=ListPeriodsInput,
             description="List the fiscal years that have data for a company, with document version and scopes.",
+        ),
+        StructuredTool.from_function(
+            get_audit_report, name="get_audit_report", args_schema=GetAuditReportInput,
+            description="The class of the independent auditor's opinion for a fiscal year (unqualified, qualified, disclaimer or adverse), from CVM data. Never guess it from text.",
         ),
     ]  # fmt: skip

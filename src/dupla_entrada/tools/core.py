@@ -22,10 +22,13 @@ from dupla_entrada.metrics.model import (
 )
 from dupla_entrada.metrics.service import calculate, calculate_eps, plan_type_of
 from dupla_entrada.tools.schemas import (
+    AuditOpinion,
+    AuditReportResponse,
     CompanyOption,
     MetricName,
     MetricResponse,
     NumericResult,
+    Passage,
     PeriodInfo,
     PeriodsResponse,
     Provenance,
@@ -177,3 +180,49 @@ def list_periods(conn: psycopg.Connection, cvm_code: int) -> PeriodsResponse:
         for r in rows
     ]
     return PeriodsResponse(cvm_code=cvm_code, company_name=row[0], periods=periods)
+
+
+Explainer = Callable[
+    [int, date], list[Passage]
+]  # (cvm_code, ref_date) -> cited passages
+
+
+@safe_tool
+def get_audit_report(
+    conn: psycopg.Connection,
+    cvm_code: int,
+    fiscal_year: int,
+    explainer: Explainer | None = None,
+) -> AuditReportResponse:
+    """The class of the auditor's opinion for a fiscal year, straight from `TP_RELAT_AUD`.
+
+    The class is SQL, not RAG. Only when the opinion is modified and an `explainer` is given, the
+    passages that state the reason come with it (cited by chunk id and section).
+    """
+    company = conn.execute(
+        "SELECT legal_name FROM company WHERE cvm_code = %s", (cvm_code,)
+    ).fetchone()
+    if company is None:
+        raise CompanyNotFound(f"cvm_code {cvm_code} is not in the database")
+    row = conn.execute(
+        """SELECT ref_date, version, audit_opinion_type FROM v_current_audit_opinion
+           WHERE cvm_code = %s AND EXTRACT(year FROM ref_date) = %s
+           ORDER BY ref_date DESC LIMIT 1""",
+        (cvm_code, fiscal_year),
+    ).fetchone()
+    if row is None:
+        raise PeriodNotFound(
+            f"no auditor's report for {company[0]} in the fiscal year ending in {fiscal_year}"
+        )
+    ref_date, version, opinion = row
+    modified = opinion != AuditOpinion.UNQUALIFIED
+    passages = explainer(cvm_code, ref_date) if modified and explainer else []
+    return AuditReportResponse(
+        cvm_code=cvm_code,
+        company_name=company[0],
+        ref_date=ref_date,
+        version=version,
+        opinion=AuditOpinion(opinion),
+        is_modified=modified,
+        passages=passages,
+    )
