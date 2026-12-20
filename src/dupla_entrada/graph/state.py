@@ -67,6 +67,8 @@ class State(TypedDict, total=False):
     evidence: list[dict]  # numbered passages: n, chunk_id, text, link, label
     evidence_ok: bool  # grade_evidence: enough evidence to answer
     draft: str
+    final: bool  # the draft is a deterministic message (no LLM): nothing to verify
+    sources: list[dict]  # provenance of the numbers in the answer (RN-11)
     citations: list[dict]
     verdict: Verdict
     feedback: list[

@@ -1,0 +1,47 @@
+"""Ask the real agent one question from the terminal (live: OpenAI/Anthropic + Voyage).
+
+uv run python scripts/ask.py "Qual o lucro líquido da Petrobras em 2025?"
+"""
+
+import sys
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.store.memory import InMemoryStore
+
+from dupla_entrada.config import settings
+from dupla_entrada.graph.agent import build_agent, run_config
+from dupla_entrada.rag.embed import VOYAGE_4, Embedder
+from dupla_entrada.rag.generate import make_llm
+from dupla_entrada.rag.rerank import Reranker
+
+
+def main() -> None:
+    key = lambda k: k.get_secret_value() if k else None
+    llm = make_llm(
+        settings.generation_provider,
+        settings.generation_model,
+        key(settings.anthropic_api_key),
+        key(settings.openai_api_key),
+    )
+    agent = build_agent(
+        llm,
+        Embedder(VOYAGE_4),
+        Reranker(),
+        settings.database_url,
+        InMemorySaver(),
+        InMemoryStore(),
+    )
+    config = run_config("cli")
+    for event in agent.stream(
+        {"question": " ".join(sys.argv[1:])}, config, stream_mode="updates"
+    ):
+        print("·", ", ".join(event))
+    state = agent.get_state(config)
+    if state.next:  # paused at an interrupt
+        print("PAUSED:", state.tasks[0].interrupts[0].value)
+        return
+    print("\n" + state.values["answer"])
+
+
+if __name__ == "__main__":
+    main()
