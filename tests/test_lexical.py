@@ -13,7 +13,7 @@ from dupla_entrada.rag.filters import Filters
 from dupla_entrada.rag.lexical import build_sql, lexical_search
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
-MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql")
+MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql", "012_lexeme_stat.sql")
 
 
 # --- pure logic ---------------------------------------------------------------
@@ -126,3 +126,31 @@ def test_hostile_query_text_is_data_not_sql(conn):
     add(conn, "a", "dividendos")
     assert lexical_search(conn, "'; DROP TABLE chunk; --") == []
     assert ids(lexical_search(conn, "dividendos")) == ["a"]
+
+
+def refresh(conn: psycopg.Connection) -> None:
+    conn.execute("SELECT refresh_lexeme_stat()")
+
+
+def test_rare_mode_ignores_common_words(conn):
+    for i in range(150):
+        add(conn, f"common{i}", "dividendos pagos")
+    add(conn, "rare", "dividendos da Novonor")
+    refresh(conn)
+    # "dividendos" is in all 151 chunks, "novonor" in 1 (under 1%): only the rare word is searched
+    assert ids(lexical_search(conn, "dividendos Novonor", match="rare")) == ["rare"]
+    assert len(lexical_search(conn, "dividendos Novonor", match="any", k=500)) == 151
+
+
+def test_rare_mode_with_only_common_words_returns_nothing(conn):
+    for i in range(150):
+        add(conn, f"c{i}", "dividendos pagos")
+    refresh(conn)
+    assert lexical_search(conn, "dividendos", match="rare") == []
+
+
+def test_rare_query_escapes_quotes_and_backslashes(conn):
+    add(conn, "a", "texto qualquer")
+    refresh(conn)
+    # unknown lexemes count as rare; the quoted tsquery must still parse
+    assert lexical_search(conn, "d'agua \\\\ it's", match="rare") == []
