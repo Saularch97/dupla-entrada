@@ -51,6 +51,6 @@ jobs:
       - run: docker build -t dupla-entrada:ci .
       - name: the image starts and answers /health
         run: |
-          docker run -d --name api -p 8000:8000 -e DATABASE_URL=postgresql://x:x@localhost:5432/x -e GENERATION_MODEL=placeholder -e OPENAI_API_KEY=placeholder dupla-entrada:ci
+          docker run -d --name api -p 8000:8000 -e DATABASE_URL=postgresql://x:x@localhost:5432/x -e GENERATION_MODEL=placeholder -e OPENAI_API_KEY=placeholder -e VOYAGE_API_KEY=placeholder dupla-entrada:ci
           for i in $(seq 1 20); do curl -fs localhost:8000/health && exit 0; sleep 2; done
           docker logs api; exit 1
