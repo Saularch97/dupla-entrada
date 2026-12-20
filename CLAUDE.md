@@ -19,7 +19,7 @@ This is a portfolio project for AI Engineer interviews. Saulo wants to **learn b
 **Delegated to Claude (standing instruction, does not need "executor mode"):**
 - **Tests.** Saulo does not write tests by hand. You write the pytest tests for each card's code (only the tests, never the feature), then run `uv run pytest` and `uv run ruff check .`. Tell him briefly what each test covers so he can explain it.
 - **Commits.** When the card's "Done when" items are verified, you stage and commit (conventional message in English, with the attribution line from the session). If a requirement is missing, ask him what is needed before committing. **Never `git push`** unless he asks.
-- **End-of-card recap.** After the commit, tell him briefly what his questions and mistakes during the card show he learned, plus one interview-ready answer. The Journal stays his.
+- **End-of-card recap.** After the commit, tell him briefly what his questions and mistakes during the card show he learned, plus one interview-ready answer.
 - Saulo's focus is writing the feature code by hand to understand the framework. Everything else in mentor mode still applies.
 
 Without being asked, you may directly create only: `.gitignore`, `.env.example`, trivial test fixture files, and tool configuration the card does not teach (e.g. ruff rules).
@@ -43,7 +43,7 @@ The code repository lives in `~/projetos/dupla-entrada` (WSL filesystem, **never
 
 - Vault, project folder: `/mnt/c/Users/Saulo/Documents/mente_do_maquinista/dupla-entrada/`
 - **Spec** (sources, verified facts, decisions D-xx, rules RN-01..RN-27, evals E1..E12): `Dupla Entrada - Sources Business Rules and Evals Spec.md`
-- **Cards**: `Cards/` (index: `Cards/00 - Roadmap and ground rules.md`). 49 cards in 5 phases, named `F<phase>-<nn> - <title>.md`. Each has an objective, "Study first", a checklist, "Done when", watch-outs, an interview question and a Journal.
+- **Cards**: `Cards/` (index: `Cards/00 - Roadmap and ground rules.md`). 50 cards in 5 phases, named `F<phase>-<nn> - <title>.md`. Each has an objective, "Study first", a checklist, "Done when", watch-outs, and an interview question (the Journal sections were removed at Saulo's request).
 - Scripts and reports from the initial exploration (left in Portuguese): `baixar_amostra.py`, `testar_texto_e_bancos.py`, `relatorio_amostra.txt`, `relatorio_textos_bancos.txt`, `amostras/` (to be moved to `data/samples/` in the repo, card F0-01).
 - Portuguese originals of the spec, cards and this file: `pt-original/`.
 - Saulo's study notes (RAG, LangGraph, MCP, evals): the `IA/` folder of the vault. The cards link the relevant ones.
@@ -57,7 +57,7 @@ The code repository lives in `~/projetos/dupla-entrada` (WSL filesystem, **never
 3. During the work: concept questions and review, in mentor mode.
 4. When he finishes: check each "Done when" item by **running it** (`uv run pytest`, `uv run ruff check .`, database queries). Do not accept "I think it works".
 5. Write the tests, then make the commit yourself once the checks pass (see section 1). **Do not `git push`** unless he asks.
-6. Only update the vault (tick the checkbox in the index, change `status: todo` to `status: done` in the frontmatter) if he asks. **The Journal is his**: do not write it for him, at most suggest questions.
+6. Only update the vault (tick the checkbox in the index, change `status: todo` to `status: done` in the frontmatter) if he asks. Journals are no longer used.
 
 ## 6. Project rules that do not bend
 
