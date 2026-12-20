@@ -9,7 +9,8 @@ import psycopg
 import pytest
 
 from dupla_entrada.config import settings
-from dupla_entrada.rag.lexical import Filters, build_sql, lexical_search
+from dupla_entrada.rag.filters import Filters
+from dupla_entrada.rag.lexical import build_sql, lexical_search
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
 MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql")
@@ -18,25 +19,15 @@ MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql")
 # --- pure logic ---------------------------------------------------------------
 
 
-def test_no_filters_gives_empty_json():
-    assert Filters().as_json() == {}
-
-
-def test_filters_keep_only_the_ones_set():
-    assert Filters(cvm_code=9512).as_json() == {"cvm_code": 9512}
-    assert Filters(cvm_code=1, category="Fato Relevante").as_json() == {
-        "cvm_code": 1,
-        "category": "Fato Relevante",
-    }
-
-
 def test_any_mode_swaps_and_for_or_all_mode_does_not():
-    assert "replace(" in build_sql("any")
-    assert "replace(" not in build_sql("all")
+    assert "replace(" in build_sql("any", "TRUE")
+    assert "replace(" not in build_sql("all", "TRUE")
 
 
 def test_query_text_is_never_in_the_sql_string():
-    assert "%(q)s" in build_sql("any")  # a bound parameter, not interpolated text
+    assert "%(q)s" in build_sql(
+        "any", "TRUE"
+    )  # a bound parameter, not interpolated text
 
 
 # --- integration: isolated schema -----------------------------------------------

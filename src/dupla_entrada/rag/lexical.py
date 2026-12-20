@@ -10,11 +10,12 @@ what vectors blur: acronyms, proper names, regulation numbers, exact terms.
 The query text is always a bound parameter, never glued into SQL. Source: CVM ("Fonte: CVM").
 """
 
-import json
 from dataclasses import dataclass
 from typing import Literal
 
 import psycopg
+
+from dupla_entrada.rag.filters import Filters, where_clause
 
 Match = Literal["any", "all"]
 
@@ -27,24 +28,6 @@ TSQUERY = {
 
 
 @dataclass(frozen=True)
-class Filters:
-    """Equality filters on chunk metadata (RN-23). `None` means no filter."""
-
-    cvm_code: int | None = None
-    category: str | None = None
-
-    def as_json(self) -> dict[str, int | str]:
-        return {
-            key: value
-            for key, value in (
-                ("cvm_code", self.cvm_code),
-                ("category", self.category),
-            )
-            if value is not None
-        }
-
-
-@dataclass(frozen=True)
 class Hit:
     chunk_id: str
     score: float
@@ -54,12 +37,12 @@ class Hit:
     metadata: dict
 
 
-def build_sql(match: Match) -> str:
+def build_sql(match: Match, where: str) -> str:
     return f"""
         WITH q AS (SELECT {TSQUERY[match]} AS query)
         SELECT chunk_id, ts_rank_cd(tsv, q.query) AS score, origin, ref, text, metadata
         FROM chunk, q
-        WHERE tsv @@ q.query AND metadata @> %(filters)s::jsonb
+        WHERE tsv @@ q.query AND {where}
         ORDER BY score DESC, chunk_id
         LIMIT %(k)s"""
 
@@ -73,10 +56,7 @@ def lexical_search(
 ) -> list[Hit]:
     """Top-k chunks by `ts_rank_cd`. A query with only stop words returns an empty list."""
 
-    params = {
-        "q": q,
-        "k": k,
-        "filters": json.dumps((filters or Filters()).as_json()),
-    }
-    rows = conn.execute(build_sql(match), params).fetchall()
+    where, params = where_clause(filters)
+    params |= {"q": q, "k": k}
+    rows = conn.execute(build_sql(match, where), params).fetchall()
     return [Hit(*row) for row in rows]
