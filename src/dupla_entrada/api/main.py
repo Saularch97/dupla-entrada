@@ -15,18 +15,22 @@ The steps and evidence events are what arrives incrementally while the agent wor
 """
 
 import json
+import logging
 import re
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from dupla_entrada.api.limits import DailyBudget, RateLimiter, client_key
 from dupla_entrada.graph.agent import run_config
 from dupla_entrada.graph.memory import handle as handle_watchlist
 from dupla_entrada.graph.resilient import (
@@ -64,6 +68,8 @@ class Backend:
     store: Any
     resolver: Callable[[str], Any]
     close: Callable[[], None] = lambda: None
+    limiter: RateLimiter | None = None  # None: no limit (tests, local use)
+    trust_proxy: bool = False
 
 
 def sse(event: str, data: dict) -> str:
@@ -125,6 +131,37 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
     yield sse("done", {"paused": False})
 
 
+log = logging.getLogger("dupla_entrada.api")
+STATIC = Path(__file__).parent / "static"
+
+
+def log_request(event: str, **fields: Any) -> None:
+    """One JSON line per request. The question text is NOT logged (it may be personal): only its
+    length, the thread, the outcome and the time."""
+    log.info(json.dumps({"event": event, **fields}, ensure_ascii=False, default=str))
+
+
+def rate_limited(backend: Backend, request: Request) -> JSONResponse | None:
+    if backend.limiter is None:
+        return None
+    key = client_key(
+        dict(request.headers),
+        request.client.host if request.client else None,
+        backend.trust_proxy,
+    )
+    wait = backend.limiter.check(key)
+    if wait is None:
+        return None
+    log_request("rate_limited", client=key, retry_after=round(wait))
+    return JSONResponse(
+        {
+            "detail": "Muitas perguntas em pouco tempo. Aguarde um pouco e tente de novo."
+        },
+        status_code=429,
+        headers={"Retry-After": str(max(1, round(wait)))},
+    )
+
+
 HEADERS = {
     "Cache-Control": "no-cache",
     "X-Accel-Buffering": "no",
@@ -144,10 +181,17 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
     def health() -> Health:
         return Health()
 
-    @app.post("/ask")
-    def ask(request: AskRequest) -> StreamingResponse:
+    @app.get("/", include_in_schema=False)
+    def page() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
+
+    @app.post("/ask", response_model=None)
+    def ask(request: AskRequest, http: Request) -> StreamingResponse | JSONResponse:
         backend: Backend = app.state.backend
+        if blocked := rate_limited(backend, http):
+            return blocked
         thread = request.thread_id or uuid.uuid4().hex
+        started = time.perf_counter()
 
         def events() -> Iterator[str]:
             reply = handle_watchlist(
@@ -166,19 +210,36 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
                 )
                 yield sse("done", {"paused": False})
                 return
-            yield from stream_run(
+            last = ""
+            for chunk in stream_run(
                 backend,
                 {"question": request.question},
                 run_config(thread, request.user_id),
+            ):
+                if chunk.startswith(
+                    ("event: answer", "event: error", "event: interrupt")
+                ):
+                    last = chunk.split("\n", 1)[0].removeprefix("event: ")
+                yield chunk
+            log_request(
+                "ask",
+                thread_id=thread,
+                question_chars=len(request.question),
+                outcome=last,
+                seconds=round(time.perf_counter() - started, 2),
             )
 
         return StreamingResponse(
             events(), media_type="text/event-stream", headers=HEADERS
         )
 
-    @app.post("/resume")
-    def resume(request: ResumeRequest) -> StreamingResponse:
+    @app.post("/resume", response_model=None)
+    def resume(
+        request: ResumeRequest, http: Request
+    ) -> StreamingResponse | JSONResponse:
         backend: Backend = app.state.backend
+        if blocked := rate_limited(backend, http):
+            return blocked
         config = run_config(request.thread_id, request.user_id)
         if not backend.agent.get_state(config).next:
             raise HTTPException(
@@ -214,13 +275,24 @@ def production_backend() -> Backend:
             settings.generation_model,
             key(settings.anthropic_api_key),
             key(settings.openai_api_key),
-        )
+        ),
+        budget=DailyBudget(settings.daily_token_cap),
     )
     agent = build_agent(
         llm, Embedder(VOYAGE_4), Reranker(), settings.tools_database_url, saver, store
     )
-    return Backend(agent, store, db_resolver(settings.tools_database_url), stack.close)
+    return Backend(
+        agent,
+        store,
+        db_resolver(settings.tools_database_url),
+        stack.close,
+        limiter=RateLimiter(settings.rate_limit_per_minute),
+        trust_proxy=settings.trust_proxy,
+    )
 
 
 def app_from_env() -> FastAPI:
+    logging.basicConfig(
+        level=logging.INFO, format="%(message)s"
+    )  # one JSON object per line
     return create_app(production_backend)

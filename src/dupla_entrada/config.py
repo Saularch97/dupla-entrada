@@ -10,6 +10,9 @@ class Config(BaseSettings):
     readonly_password: SecretStr | None = (
         None  # used only by scripts/create_readonly_role.py
     )
+    rate_limit_per_minute: int = 10  # /ask and /resume requests per client address
+    daily_token_cap: int = 1_000_000  # LLM tokens per UTC day for the whole service
+    trust_proxy: bool = False  # believe X-Forwarded-For (only behind a proxy you run)
     langfuse_public_key: SecretStr | None = (
         None  # tracing is on only when both keys are set
     )
