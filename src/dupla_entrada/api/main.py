@@ -259,6 +259,7 @@ def production_backend() -> Backend:
     from contextlib import ExitStack
 
     from dupla_entrada.config import settings
+    from dupla_entrada.freshness import freshness_line
     from dupla_entrada.graph.agent import build_agent
     from dupla_entrada.graph.persist import persistence
     from dupla_entrada.graph.resolve import db_resolver
@@ -279,7 +280,13 @@ def production_backend() -> Backend:
         budget=DailyBudget(settings.daily_token_cap),
     )
     agent = build_agent(
-        llm, Embedder(VOYAGE_4), Reranker(), settings.tools_database_url, saver, store
+        llm,
+        Embedder(VOYAGE_4),
+        Reranker(),
+        settings.tools_database_url,
+        saver,
+        store,
+        source_line=freshness_line(settings.tools_database_url),
     )
     return Backend(
         agent,

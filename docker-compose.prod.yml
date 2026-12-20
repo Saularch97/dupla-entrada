@@ -22,3 +22,22 @@ services:
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
     ports:
       - "127.0.0.1:8000:8000"
+
+  # Weekly refresh of the CVM statements. Not started by `up`: a scheduler runs it, e.g. a host cron
+  #   0 5 * * 1  cd /path/to/repo && docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm refresh
+  # Exit code 1 means a year failed (the scheduler should alert); set ALERT_WEBHOOK_URL to also get a POST.
+  refresh:
+    image: dupla-entrada:latest
+    profiles: ["refresh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    command: ["python", "-m", "dupla_entrada.ingest.run_all"]
+    volumes:
+      - dupla_entrada_downloads:/app/data
+
+volumes:
+  dupla_entrada_downloads:

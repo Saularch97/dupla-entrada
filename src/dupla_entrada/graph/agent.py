@@ -4,6 +4,8 @@
 compiles the graph. Anything with I/O is passed in, so tests build the same graph with fakes.
 """
 
+from collections.abc import Callable
+
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
@@ -36,7 +38,7 @@ def build_agent(
     checkpointer: BaseCheckpointSaver | None = None,
     store: BaseStore | None = None,
     prompt: str = DEFAULT_PROMPT,
-    source_line: str = "Fonte: CVM",
+    source_line: "str | Callable[[], str]" = "Fonte: CVM",
 ) -> CompiledStateGraph:
     run_tool, plan_types, latest_year = db_tools(database_url)
     nodes = {

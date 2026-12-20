@@ -9,6 +9,7 @@ answer with NO numbers. Two brakes against loops: the `synth_attempts` counter i
 """
 
 import re
+from collections.abc import Callable
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
@@ -292,18 +293,18 @@ def sources_of(state: State) -> list[dict]:
     return out
 
 
-def respond_node(source_line: str = SOURCE):
+def respond_node(source_line: "str | Callable[[], str]" = SOURCE):
     def respond(state: State) -> dict:
         if not state["verdict"]["ok"]:
             return {
                 "status": "unverified",
-                "answer": f"{SAFE}\n\n{source_line}",
+                "answer": f"{SAFE}\n\n{line_of(source_line)}",
                 "citations": [],
                 "sources": [],
             }
         return {
             "status": state.get("status", "answered"),
-            "answer": f"{state['draft']}\n\n{source_line}",
+            "answer": f"{state['draft']}\n\n{line_of(source_line)}",
             "sources": sources_of(state),
         }
 
@@ -320,7 +321,12 @@ REFUSALS = {
 }
 
 
-def refuse_node(source_line: str = SOURCE):
+def line_of(source_line: "str | Callable[[], str]") -> str:
+    """The attribution line: a fixed string, or a function when it carries a date that changes."""
+    return source_line() if callable(source_line) else source_line
+
+
+def refuse_node(source_line: "str | Callable[[], str]" = SOURCE):
     def refuse(state: State) -> dict:
         reason = state.get("refusal_reason") or (
             "outside_universe" if state.get("unresolved") else "other"
@@ -334,7 +340,7 @@ def refuse_node(source_line: str = SOURCE):
         return {
             "status": "refused",
             "refusal_reason": reason,
-            "answer": f"{REFUSALS[reason]}\n\n{source_line}",
+            "answer": f"{REFUSALS[reason]}\n\n{line_of(source_line)}",
         }
 
     return refuse

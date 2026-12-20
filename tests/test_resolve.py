@@ -11,6 +11,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from data_guard import needs_data
 from eval_resolve import outcome
 
 from dupla_entrada.config import settings
@@ -309,3 +310,31 @@ def test_a_shared_generic_word_is_not_enough_to_resolve(conn):
 
     assert resolve(conn, "Xyzzy Holdings") == NotFound()
     assert resolve(conn, "Alfa Holdings").candidate.cvm_code == 900  # type: ignore[union-attr]
+
+
+def test_one_active_exact_hit_with_a_strong_living_rival_asks_instead_of_picking():
+    """Found by the first scheduled refresh: the 2025 ZIP added a filer named exactly
+    "BANCO SANTANDER S.A.", which silently captured the question about Santander Brasil."""
+    decision = decide([cand(80241, 1.0, "alias"), cand(20532, 1.0, "trigram")])
+    assert isinstance(decision, Ambiguous)
+    assert {c.cvm_code for c in decision.candidates} == {80241, 20532}
+
+
+def test_one_active_exact_hit_with_only_a_weak_rival_still_resolves():
+    decision = decide([cand(9512, 1.0, "alias"), cand(1, 0.45, "trigram")])
+    assert isinstance(decision, Resolved) and decision.candidate.cvm_code == 9512
+
+
+@needs_data
+def test_banco_santander_asks_which_one_with_the_real_registry():
+    import psycopg
+
+    from dupla_entrada.config import settings
+    from dupla_entrada.entities.resolve import resolve
+
+    with psycopg.connect(settings.database_url) as conn:
+        decision = resolve(conn, "Banco Santander")
+    assert isinstance(decision, Ambiguous)
+    assert 20532 in {
+        c.cvm_code for c in decision.candidates
+    }  # the one in the project's universe

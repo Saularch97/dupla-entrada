@@ -112,11 +112,22 @@ def decide(
         exact_active = [c for c in exact if c.is_active]
         if exact_active:
             # Same exact name as a cancelled company: the active one is the living entity.
-            return (
-                Resolved(exact_active[0])
-                if len(exact_active) == 1
-                else Ambiguous(tuple(exact_active[:5]))
-            )
+            if len(exact_active) > 1:
+                return Ambiguous(tuple(exact_active[:5]))
+            # One exact hit, but ANOTHER living company also matches strongly by similarity
+            # ("Banco Santander" is exactly "BANCO SANTANDER S.A." and close to "BANCO SANTANDER
+            # (BRASIL) S.A."): the user may mean either, so ask instead of guessing.
+            rivals = [
+                c
+                for c in companies
+                if c.via == "trigram"
+                and c.is_active
+                and c.score >= accept
+                and c.cvm_code != exact_active[0].cvm_code
+            ]
+            if rivals:
+                return Ambiguous(tuple((exact_active + rivals)[:5]))
+            return Resolved(exact_active[0])
         # Every exact hit is a cancelled company. If a living company also matches well, never pick
         # the dead one silently: ask ("Banco Santander S.A." cancelled vs "Banco Santander (Brasil)").
         living = [
@@ -181,6 +192,19 @@ def _rows_to_candidates(
     ]
 
 
+def _universe_codes(conn: psycopg.Connection, codes: list[int]) -> set[int]:
+    if not codes:
+        return set()
+    rows = conn.execute(
+        "SELECT cvm_code FROM universe_company WHERE cvm_code = ANY(%s)", (codes,)
+    ).fetchall()
+    return {row[0] for row in rows}
+
+
+def _any_in_universe(conn: psycopg.Connection, codes: list[int]) -> bool:
+    return bool(_universe_codes(conn, codes))
+
+
 def candidates(
     conn: psycopg.Connection, text: str, *, floor: float = FLOOR
 ) -> list[Candidate]:
@@ -205,8 +229,13 @@ def candidates(
     exact = _rows_to_candidates(
         conn.execute(_BY_ALIAS, (text,)).fetchall(), "alias", 1.0
     )
-    if any(c.is_active for c in exact):
+    active_exact = [c for c in exact if c.is_active]
+    if active_exact and _any_in_universe(conn, [c.cvm_code for c in active_exact]):
         return exact
+    # Active exact hits that are NOT in the project's universe do not end the search: a company
+    # of the universe that matches strongly must be visible to decide(), which then asks.
+    # ("Banco Santander" is exactly "BANCO SANTANDER S.A.", a filer outside the universe, and close
+    # to "BANCO SANTANDER (BRASIL)", which is the one the project covers.)
 
     conn.execute(
         "SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)",
@@ -226,7 +255,11 @@ def candidates(
     ]
     # No exact hit, or only cancelled ones: keep the fuzzy hits so decide() can see a living match.
     exact_codes = {c.cvm_code for c in exact}
-    return exact + [c for c in fuzzy if c.cvm_code not in exact_codes]
+    fuzzy = [c for c in fuzzy if c.cvm_code not in exact_codes]
+    if active_exact:  # only universe members may rival an active exact hit
+        in_universe = _universe_codes(conn, [c.cvm_code for c in fuzzy])
+        fuzzy = [c for c in fuzzy if c.cvm_code in in_universe]
+    return exact + fuzzy
 
 
 def resolve(conn: psycopg.Connection, text: str) -> Decision:
