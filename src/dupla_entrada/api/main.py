@@ -29,6 +29,13 @@ from pydantic import BaseModel, Field
 
 from dupla_entrada.graph.agent import run_config
 from dupla_entrada.graph.memory import handle as handle_watchlist
+from dupla_entrada.graph.resilient import (
+    BUDGET_MESSAGE,
+    UNAVAILABLE,
+    BudgetExceeded,
+    LLMUnavailable,
+    ResilientLLM,
+)
 
 TOKEN_WORDS = 4
 
@@ -107,6 +114,12 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
                 "sources": values.get("sources", []),
             },
         )
+    except (
+        LLMUnavailable,
+        BudgetExceeded,
+    ) as error:  # a known outage: a user message, not a stack trace
+        text = UNAVAILABLE if isinstance(error, LLMUnavailable) else BUDGET_MESSAGE
+        yield sse("error", {"type": type(error).__name__, "message": text})
     except Exception as error:  # noqa: BLE001  the stream must end with an event, not a broken connection
         yield sse("error", {"type": type(error).__name__, "message": str(error)[:300]})
     yield sse("done", {"paused": False})
@@ -195,11 +208,13 @@ def production_backend() -> Backend:
     key = lambda k: k.get_secret_value() if k else None
     stack = ExitStack()
     saver, store = stack.enter_context(persistence(settings.database_url))
-    llm = make_llm(
-        settings.generation_provider,
-        settings.generation_model,
-        key(settings.anthropic_api_key),
-        key(settings.openai_api_key),
+    llm = ResilientLLM(
+        make_llm(
+            settings.generation_provider,
+            settings.generation_model,
+            key(settings.anthropic_api_key),
+            key(settings.openai_api_key),
+        )
     )
     agent = build_agent(
         llm, Embedder(VOYAGE_4), Reranker(), settings.tools_database_url, saver, store

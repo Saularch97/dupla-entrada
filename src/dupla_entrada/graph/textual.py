@@ -20,6 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 from dupla_entrada.rag.generate import MIN_SCORE, TOP_EVIDENCE, build_evidence
 from dupla_entrada.rag.hybrid import Result
 from dupla_entrada.rag.rerank import Reranked
+from dupla_entrada.verify.injection import looks_like_injection
 
 AUDIT_WORDS = re.compile(
     r"\b(auditor\w*|parecer|ressalva\w*|opini[aã]o)\b", re.IGNORECASE
@@ -60,6 +61,7 @@ def build_evidence_dicts(
     reranked: list[dict], audit_facts: list[dict], top: int = TOP_EVIDENCE
 ) -> list[dict]:
     """Audit facts first (they are exact), then passages; numbered from 1 for citation."""
+    reranked = [r for r in reranked if not looks_like_injection(r["text"])]  # F3-12
     wrapped = [
         Reranked(
             Result(r["chunk_id"], 0.0, r["origin"], r["ref"], r["text"], r["metadata"]),
