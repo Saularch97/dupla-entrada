@@ -237,3 +237,27 @@ def test_citation_markers_are_not_counted_as_numbers_by_the_verifier():
     )
     out = run(FakeLLM([ans]), evidence=ev, intent="textual", numeric=False)
     assert out["status"] == "answered" and out["synth_attempts"] == 1
+
+
+def test_stray_citation_markers_without_evidence_are_removed_not_retried():
+    llm = FakeLLM(
+        [
+            Answer(
+                conclusive=True,
+                answer="A Petrobras teve lucro líquido de R$ 110,61 bilhões [1].",
+                citations=[1],
+            )
+        ]
+    )
+    out = run(llm)
+    assert (
+        out["status"] == "answered"
+        and out["synth_attempts"] == 1
+        and "[1]" not in out["answer"]
+    )
+
+
+def test_dates_reach_the_model_in_brazilian_format():
+    from dupla_entrada.graph.answer import br_date
+
+    assert br_date("2025-12-31") == "31/12/2025"
