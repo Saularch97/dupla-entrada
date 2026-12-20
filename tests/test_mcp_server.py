@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from data_guard import needs_data
 from mcp import Client
 
 from dupla_entrada.config import settings
@@ -40,6 +41,7 @@ async def test_the_argument_schema_comes_from_the_same_definition(server):
     )  # the metric enum is exposed to the client
 
 
+@needs_data
 async def test_get_metric_over_mcp_returns_the_same_result_with_provenance(server):
     async with Client(server) as client:
         result = await client.call_tool(

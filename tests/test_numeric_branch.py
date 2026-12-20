@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from data_guard import needs_data
+
 from dupla_entrada.evals.comparison import Case, build_cases, close, score
 from dupla_entrada.graph.build import build_graph
 from dupla_entrada.graph.fake_llm import FakeLLM
@@ -226,6 +228,7 @@ def test_e3_cases_group_three_companies_and_score_values():
     assert isinstance(cases[0], Case)
 
 
+@needs_data
 def test_real_database_comparison_matches_the_golden_values():
     import psycopg
     import pytest

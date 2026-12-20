@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: dupla
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: dupla_entrada
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dupla -d dupla_entrada"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://dupla:ci@localhost:5432/dupla_entrada
+      # No API keys on purpose: every test and eval in this job is offline (scripted FakeLLM,
+      # recorded fixtures). Tests that need the CVM data loaded skip themselves on an empty database.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install uv
+      - run: uv sync --frozen
+      - name: lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: migrations are idempotent
+        run: |
+          uv run python -m dupla_entrada.db.migrate
+          uv run python -m dupla_entrada.db.migrate
+      - name: tests (unit, graph with FakeLLM, API, MCP, resilience, offline evals)
+        run: uv run pytest -q
+      - name: frozen test sets are unchanged
+        run: cd golden && sha256sum -c *.sha256
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t dupla-entrada:ci .
+      - name: the image starts and answers /health
+        run: |
+          docker run -d --name api -p 8000:8000 -e DATABASE_URL=postgresql://x:x@localhost:5432/x -e GENERATION_MODEL=placeholder -e OPENAI_API_KEY=placeholder dupla-entrada:ci
+          for i in $(seq 1 20); do curl -fs localhost:8000/health && exit 0; sleep 2; done
+          docker logs api; exit 1

@@ -1,5 +1,6 @@
 """resolve_company with interrupt (card F3-03) and the alias Store (F3-08, in-memory part)."""
 
+from data_guard import needs_data
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
 from langgraph.types import Command
@@ -128,6 +129,7 @@ def test_unknown_company_with_no_other_entity_refuses_as_outside_the_universe():
     assert out["unresolved"] == ["Zeta"]
 
 
+@needs_data
 def test_real_database_resolver_finds_petrobras():
     import psycopg
     import pytest
