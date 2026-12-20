@@ -17,6 +17,7 @@ COPY --from=build --chown=app:app /app /app
 # The tokenizer used by the chunker is not baked in: the API only reads, it never chunks.
 COPY --chown=app:app scripts/create_readonly_role.py scripts/setup_persistence.py ./scripts/
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+RUN mkdir -p /app/data && chown app:app /app/data
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
