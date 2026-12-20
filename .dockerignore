@@ -1,0 +1,15 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+data/
+context/
+reports/
+golden/
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+scripts/warmup1.py

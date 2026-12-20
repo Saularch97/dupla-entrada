@@ -10,6 +10,11 @@ class Config(BaseSettings):
     readonly_password: SecretStr | None = (
         None  # used only by scripts/create_readonly_role.py
     )
+    langfuse_public_key: SecretStr | None = (
+        None  # tracing is on only when both keys are set
+    )
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = "http://localhost:3000"
     voyage_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

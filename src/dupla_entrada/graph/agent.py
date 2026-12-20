@@ -54,8 +54,19 @@ def build_agent(
     return build_graph(nodes=nodes, checkpointer=checkpointer, store=store)
 
 
-def run_config(thread_id: str, user_id: str = "anonymous") -> dict:
-    return {
+def run_config(
+    thread_id: str, user_id: str = "anonymous", callbacks: list | None = None
+) -> dict:
+    config: dict = {
         "configurable": {"thread_id": thread_id, "user_id": user_id},
         "recursion_limit": RECURSION_LIMIT,
     }
+    if (
+        callbacks
+    ):  # e.g. the Langfuse handler: one trace per call, with the thread as the session
+        config["callbacks"] = callbacks
+        config["metadata"] = {
+            "langfuse_session_id": thread_id,
+            "langfuse_user_id": user_id,
+        }
+    return config
