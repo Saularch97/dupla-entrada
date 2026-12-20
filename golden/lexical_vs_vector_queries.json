@@ -1,0 +1,15 @@
+{
+ "note": "10 pt-BR queries for the F2-07 experiment, chosen to make lexical and vector diverge. `must_contain` is a case-insensitive regex: a top-5 chunk counts as relevant when its text matches it. It is a rough proxy written by Claude, not a human judgement, and it favours exact terms by construction. Dev data only (not the E6 eval).",
+ "queries": [
+  {"kind": "acronym", "query": "JCP", "must_contain": "juros sobre o? ?capital pr[óo]prio|\\bJCP\\b"},
+  {"kind": "acronym", "query": "CBIOs", "must_contain": "CBIO"},
+  {"kind": "acronym", "query": "ESG", "must_contain": "\\bESG\\b"},
+  {"kind": "proper name", "query": "Novonor", "must_contain": "Novonor"},
+  {"kind": "proper name", "query": "Jalles Machado", "must_contain": "Jalles"},
+  {"kind": "regulation number", "query": "Resolução CVM 44", "must_contain": "(Resolu[çc][ãa]o|Res\\.?) ?(CVM)? ?(n[ºo.]? ?)?44\\b"},
+  {"kind": "regulation number", "query": "Lei 6.404", "must_contain": "6\\.404"},
+  {"kind": "synonym", "query": "pagamento de proventos aos acionistas", "must_contain": "dividendo|juros sobre|provento"},
+  {"kind": "synonym", "query": "o diretor pediu demissão", "must_contain": "ren[úu]ncia|renunci|demiss|deslig"},
+  {"kind": "paraphrase", "query": "a empresa vai devolver dinheiro aos acionistas comprando as próprias ações", "must_contain": "recompra|aquisi[çc][ãa]o de a[çc][õo]es"}
+ ]
+}

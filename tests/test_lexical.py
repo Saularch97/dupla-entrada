@@ -1,0 +1,137 @@
+"""Tests for rag/lexical.py and sql/011_chunk_tsv.sql (card F2-07). No network."""
+
+import json
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from dupla_entrada.config import settings
+from dupla_entrada.rag.lexical import Filters, build_sql, lexical_search
+
+SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
+MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql")
+
+
+# --- pure logic ---------------------------------------------------------------
+
+
+def test_no_filters_gives_empty_json():
+    assert Filters().as_json() == {}
+
+
+def test_filters_keep_only_the_ones_set():
+    assert Filters(cvm_code=9512).as_json() == {"cvm_code": 9512}
+    assert Filters(cvm_code=1, category="Fato Relevante").as_json() == {
+        "cvm_code": 1,
+        "category": "Fato Relevante",
+    }
+
+
+def test_any_mode_swaps_and_for_or_all_mode_does_not():
+    assert "replace(" in build_sql("any")
+    assert "replace(" not in build_sql("all")
+
+
+def test_query_text_is_never_in_the_sql_string():
+    assert "%(q)s" in build_sql("any")  # a bound parameter, not interpolated text
+
+
+# --- integration: isolated schema -----------------------------------------------
+
+
+@pytest.fixture
+def conn() -> Iterator[psycopg.Connection]:
+    schema = f"test_{uuid.uuid4().hex[:12]}"
+    admin = psycopg.connect(settings.database_url, autocommit=True)
+    admin.execute(f"CREATE SCHEMA {schema}")
+    connection = psycopg.connect(
+        settings.database_url, options=f"-c search_path={schema},public"
+    )
+    for name in MIGRATIONS:
+        connection.execute((SQL_DIR / name).read_text(encoding="utf-8"))
+    connection.commit()
+    try:
+        yield connection
+    finally:
+        connection.close()
+        admin.execute(f"DROP SCHEMA {schema} CASCADE")  # only this test's schema
+        admin.close()
+
+
+def add(conn: psycopg.Connection, cid: str, text: str, cvm_code: int = 1) -> None:
+    meta = json.dumps({"cvm_code": cvm_code, "category": "Fato Relevante"})
+    conn.execute(
+        "INSERT INTO chunk (chunk_id, origin, ref, position, text, text_hash, tokens, metadata)"
+        " VALUES (%s, 'ipe:1', 'paragraph', 0, %s, 'h', 1, %s::jsonb)",
+        (cid, text, meta),
+    )
+
+
+def ids(hits) -> list[str]:
+    return [h.chunk_id for h in hits]
+
+
+def test_generated_column_follows_the_text(conn):
+    add(conn, "a", "O programa de recompra foi aprovado")
+    assert ids(lexical_search(conn, "recompra")) == ["a"]
+    conn.execute("UPDATE chunk SET text = 'dividendos' WHERE chunk_id = 'a'")
+    assert lexical_search(conn, "recompra") == []
+    assert ids(lexical_search(conn, "dividendos")) == ["a"]
+
+
+def test_portuguese_stemming_matches_regular_plural(conn):
+    add(conn, "a", "Foram aprovadas novas recompras")
+    assert ids(lexical_search(conn, "recompra")) == ["a"]
+
+
+def test_known_gap_irregular_plural_is_not_stemmed_together(conn):
+    # The Snowball stemmer gives "açã" for "ação" and "açõ" for "ações". If this test ever
+    # fails, the stemmer improved: update decision 30 and drop this test.
+    add(conn, "a", "A companhia aprovou a recompra de ações")
+    assert lexical_search(conn, "ação") == []
+
+
+def test_exact_rare_term_is_found(conn):
+    add(conn, "a", "Acordo com a Novonor sobre as ações da Braskem")
+    add(conn, "b", "Acordo sobre as ações da Braskem")
+    assert ids(lexical_search(conn, "Novonor")) == ["a"]
+
+
+def test_only_stop_words_returns_nothing(conn):
+    add(conn, "a", "de o a para")
+    assert lexical_search(conn, "de o para") == []
+
+
+def test_all_mode_requires_every_word_any_mode_one(conn):
+    add(conn, "a", "resolução sobre dividendos")
+    add(conn, "b", "resolução sobre recompra")
+    assert ids(lexical_search(conn, "dividendos recompra", match="any")) == ["a", "b"]
+    assert lexical_search(conn, "dividendos recompra", match="all") == []
+
+
+def test_more_matching_words_rank_higher_in_any_mode(conn):
+    add(conn, "one", "dividendos pagos")
+    add(conn, "two", "dividendos e recompra pagos")
+    assert ids(lexical_search(conn, "dividendos recompra"))[0] == "two"
+
+
+def test_filter_by_company_and_category(conn):
+    add(conn, "a", "dividendos", cvm_code=1)
+    add(conn, "b", "dividendos", cvm_code=2)
+    assert ids(lexical_search(conn, "dividendos", Filters(cvm_code=2))) == ["b"]
+    assert lexical_search(conn, "dividendos", Filters(category="Estatuto")) == []
+
+
+def test_k_limits_the_result(conn):
+    for i in range(5):
+        add(conn, f"c{i}", "dividendos")
+    assert len(lexical_search(conn, "dividendos", k=3)) == 3
+
+
+def test_hostile_query_text_is_data_not_sql(conn):
+    add(conn, "a", "dividendos")
+    assert lexical_search(conn, "'; DROP TABLE chunk; --") == []
+    assert ids(lexical_search(conn, "dividendos")) == ["a"]
