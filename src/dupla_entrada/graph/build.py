@@ -1,45 +1,51 @@
-"""The agent graph with every node as a STUB (card F3-01, spec section 6).
+"""The agent graph (spec section 6). Every node starts as a STUB that writes fixed values.
 
-Each node writes fixed values, so the topology can be tested before any node is real. Later cards
-replace one stub at a time (F3-02 classify, F3-03 resolve_company, F3-04 numeric branch, ...).
+Later cards replace one node at a time through `nodes={...}`, so the topology stays testable from
+the first day and a real node can never change the wiring by accident.
 
-    classify -> resolve_company -> (ambiguous: ask_user -> resolve_company)
-             -> route -> numeric branch  plan_metrics -> [Send get_metric] -> sanity_check ---+
-                      -> textual branch  retrieve -> rerank -> grade_evidence ----------------+
-                                                                                              v
-                                          synthesize -> verify -(fail, once)-> synthesize
-                                                          `-> respond
-
-Both branches are three supersteps long on purpose: a "mixed" question runs them in parallel and
-they reach `synthesize` in the SAME step, so it runs once. A test guards that (F3-10 revisits it).
+    classify -(out_of_scope)-> refuse
+             -> resolve_company -> route -> numeric   plan_metrics -> [Send get_metric] -> sanity_check -+
+                                         -> textual   textual_branch (a subgraph, F3-05) -------------+
+                                                                                                        v
+                                           synthesize (both lanes arrive in the same step) -> verify
+                                                  ^----------(fail, once)--------------------|  `-> respond
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.store.base import BaseStore
 from langgraph.types import Send
 
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.state import (
     MAX_VERIFY_RETRIES,
     Intent,
-    MetricRequest,
+    PlanItem,
     State,
     Verdict,
 )
 
 VerifyFn = Callable[[State], Verdict]
+INTENTS: tuple[Intent, ...] = ("numeric", "textual", "mixed", "out_of_scope")
 
-INTENTS: tuple[Intent, ...] = ("numeric", "textual", "mixed")
+
+# --- routers: pure functions of the state, no writes ------------------------------
 
 
-# --- routers (read state, return the next node names; no writes) -------------------
+def after_classify(state: State) -> str:
+    return "refuse" if state["intent"] == "out_of_scope" else "resolve_company"
 
 
 def after_resolve(state: State) -> str:
-    return "ask_user" if state.get("ambiguous") else "route"
+    """A numeric question needs a company: without one there is nothing to look up."""
+    needs_company = state["intent"] in ("numeric", "mixed")
+    if needs_company and not state.get("entities"):
+        return "refuse"
+    return "route"
 
 
 def route(state: State) -> list[str]:
@@ -48,13 +54,17 @@ def route(state: State) -> list[str]:
     if intent == "numeric":
         return ["plan_metrics"]
     if intent == "textual":
-        return ["retrieve"]
-    return ["plan_metrics", "retrieve"]
+        return ["textual_branch"]
+    return ["plan_metrics", "textual_branch"]
 
 
 def fan_out(state: State) -> list[Send]:
-    """One `get_metric` task per planned (company, metric, period)."""
-    return [Send("get_metric", request) for request in state["plan"]]
+    """One `get_metric` task per planned (company, metric, period). An empty plan still sends one
+    task (with no request): it comes back as a typed error, so `sanity_check` and `synthesize` run."""
+    plan = state.get("plan") or []
+    if not plan:
+        return [Send("get_metric", {"request": None})]
+    return [Send("get_metric", {"request": item}) for item in plan]
 
 
 def after_verify(state: State) -> str:
@@ -67,42 +77,39 @@ def after_verify(state: State) -> str:
 # --- stub nodes (write fixed values) ---------------------------------------------
 
 
+def stub_refuse(state: State) -> dict:
+    return {"status": "refused", "answer": "STUB refusal"}
+
+
 def stub_resolve_company(state: State) -> dict:
-    return {"entities": [{"cvm_code": 9512, "name": "STUB"}], "ambiguous": False}
-
-
-def stub_ask_user(state: State) -> dict:
-    return {"ambiguous": False}  # F3-03 replaces this with a real interrupt
+    return {"entities": [{"cvm_code": 9512, "name": "STUB"}], "unresolved": []}
 
 
 def stub_plan_metrics(state: State) -> dict:
-    plan: list[MetricRequest] = [
+    plan: list[PlanItem] = [
         {"cvm_code": 9512, "metric": "net_income", "fiscal_year": 2025},
         {"cvm_code": 9512, "metric": "equity", "fiscal_year": 2025},
     ]
     return {"plan": plan}
 
 
-def stub_get_metric(request: MetricRequest) -> dict:
+def stub_get_metric(payload: dict) -> dict:
     """Receives the `Send` payload (not the graph state)."""
-    result = {**request, "value": "STUB", "provenance": "stub"}
-    return {"numeric_results": [result]}
+    request = payload["request"]
+    return {
+        "numeric_results": [
+            {"request": request, "result": {"value": "STUB"}, "error": None}
+        ]
+    }
 
 
 def stub_sanity_check(state: State) -> dict:
     return {}
 
 
-def stub_retrieve(state: State) -> dict:
-    return {"evidence": [{"n": 1, "chunk_id": "stub", "text": "stub", "link": ""}]}
-
-
-def stub_rerank(state: State) -> dict:
-    return {}
-
-
-def stub_grade_evidence(state: State) -> dict:
-    return {}
+def stub_textual_branch(state: State) -> dict:
+    ev = {"n": 1, "chunk_id": "stub", "text": "stub", "link": "", "label": "stub"}
+    return {"evidence": [ev], "evidence_ok": True}
 
 
 def stub_synthesize(state: State) -> dict:
@@ -115,7 +122,19 @@ def stub_verify(state: State) -> dict:
 
 
 def stub_respond(state: State) -> dict:
-    return {"answer": f"{state['draft']}\n\nFonte: CVM"}
+    return {"status": "answered", "answer": f"{state['draft']}\n\nFonte: CVM"}
+
+
+STUBS: dict[str, Callable[..., dict]] = {
+    "resolve_company": stub_resolve_company,
+    "plan_metrics": stub_plan_metrics,
+    "get_metric": stub_get_metric,
+    "sanity_check": stub_sanity_check,
+    "textual_branch": stub_textual_branch,
+    "synthesize": stub_synthesize,
+    "respond": stub_respond,
+    "refuse": stub_refuse,
+}
 
 
 # --- builder -----------------------------------------------------------------
@@ -125,10 +144,14 @@ def build_graph(
     llm: FakeLLM | None = None,
     verify_fn: VerifyFn | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
+    nodes: Mapping[str, Callable[..., Any]] | None = None,
+    store: BaseStore | None = None,
 ) -> CompiledStateGraph:
-    """Compile the graph. `llm` scripts `classify`; `verify_fn` replaces the always-ok stub."""
+    """Compile the graph. `nodes` replaces stubs by name; `llm` scripts the stub `classify`;
+    `verify_fn` replaces the always-ok stub `verify`."""
+    impl = {**STUBS, **(nodes or {})}
 
-    def classify(state: State) -> dict:
+    def classify_stub(state: State) -> dict:
         if llm is None:
             return {"intent": "numeric"}
         intent = llm.invoke(state["question"]).strip()
@@ -136,41 +159,44 @@ def build_graph(
             raise ValueError(f"unknown intent {intent!r}")
         return {"intent": intent}
 
-    def verify(state: State) -> dict:
+    def verify_stub(state: State) -> dict:
         return {"verdict": verify_fn(state)} if verify_fn else stub_verify(state)
 
     g = StateGraph(State)
-    g.add_node("classify", classify)
-    g.add_node("resolve_company", stub_resolve_company)
-    g.add_node("ask_user", stub_ask_user)
+    g.add_node("classify", (nodes or {}).get("classify", classify_stub))
+    g.add_node("resolve_company", impl["resolve_company"])
     g.add_node(
         "route", lambda state: {}
     )  # a pass-through so the conditional edge has a source
-    g.add_node("plan_metrics", stub_plan_metrics)
-    g.add_node("get_metric", stub_get_metric)
-    g.add_node("sanity_check", stub_sanity_check)
-    g.add_node("retrieve", stub_retrieve)
-    g.add_node("rerank", stub_rerank)
-    g.add_node("grade_evidence", stub_grade_evidence)
-    g.add_node("synthesize", stub_synthesize)
-    g.add_node("verify", verify)
-    g.add_node("respond", stub_respond)
+    g.add_node("plan_metrics", impl["plan_metrics"])
+    g.add_node("get_metric", impl["get_metric"])
+    g.add_node("sanity_check", impl["sanity_check"])
+    g.add_node("textual_branch", impl["textual_branch"])
+    g.add_node("synthesize", impl["synthesize"])
+    # The textual lane is padded to the numeric lane's length (plan, get_metric, sanity = 3 steps)
+    # so a mixed question reaches `synthesize` in ONE step. LangGraph's `defer=True` is not a join:
+    # it ran `synthesize` early and broke the verify loop (measured, see tests).
+    g.add_node("align_1", lambda state: {})
+    g.add_node("align_2", lambda state: {})
+    g.add_node("verify", (nodes or {}).get("verify", verify_stub))
+    g.add_node("respond", impl["respond"])
+    g.add_node("refuse", impl["refuse"])
 
     g.add_edge(START, "classify")
-    g.add_edge("classify", "resolve_company")
-    g.add_conditional_edges("resolve_company", after_resolve, ["ask_user", "route"])
-    g.add_edge("ask_user", "resolve_company")
-    g.add_conditional_edges("route", route, ["plan_metrics", "retrieve"])
+    g.add_conditional_edges("classify", after_classify, ["resolve_company", "refuse"])
+    g.add_conditional_edges("resolve_company", after_resolve, ["route", "refuse"])
+    g.add_conditional_edges("route", route, ["plan_metrics", "textual_branch"])
     g.add_conditional_edges("plan_metrics", fan_out, ["get_metric"])
     g.add_edge("get_metric", "sanity_check")
-    g.add_edge("retrieve", "rerank")
-    g.add_edge("rerank", "grade_evidence")
     g.add_edge("sanity_check", "synthesize")
-    g.add_edge("grade_evidence", "synthesize")
+    g.add_edge("textual_branch", "align_1")
+    g.add_edge("align_1", "align_2")
+    g.add_edge("align_2", "synthesize")
     g.add_edge("synthesize", "verify")
     g.add_conditional_edges("verify", after_verify, ["synthesize", "respond"])
     g.add_edge("respond", END)
-    return g.compile(checkpointer=checkpointer)
+    g.add_edge("refuse", END)
+    return g.compile(checkpointer=checkpointer, store=store)
 
 
 def mermaid() -> str:

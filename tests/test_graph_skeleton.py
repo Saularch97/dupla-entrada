@@ -15,7 +15,10 @@ def run(question: str, intents: list[str], **kw):
 def test_numeric_question_runs_end_to_end_with_stubs():
     out, llm = run("Qual o lucro da Petrobras?", ["numeric"])
     assert out["intent"] == "numeric"
-    assert [r["metric"] for r in out["numeric_results"]] == ["net_income", "equity"]
+    assert [r["request"]["metric"] for r in out["numeric_results"]] == [
+        "net_income",
+        "equity",
+    ]
     assert "evidence" not in out  # the textual branch did not run
     assert out["answer"].endswith("Fonte: CVM")
     assert llm.calls == 1 and llm.unused == 0
@@ -32,12 +35,20 @@ def test_textual_question_skips_the_numeric_branch():
 def test_mixed_question_runs_both_branches_and_synthesizes_once():
     out, _ = run("Por que o lucro caiu?", ["mixed"])
     assert len(out["numeric_results"]) == 2 and out["evidence"]
-    assert out["synth_attempts"] == 1  # both branches arrive in the same step
+    assert out["synth_attempts"] == 1  # both lanes are the same length
 
 
 def test_send_results_are_merged_by_the_reducer():
     out, _ = run("q", ["numeric"])
-    assert {r["metric"] for r in out["numeric_results"]} == {"net_income", "equity"}
+    assert {r["request"]["metric"] for r in out["numeric_results"]} == {
+        "net_income",
+        "equity",
+    }
+
+
+def test_out_of_scope_goes_straight_to_refuse():
+    out, _ = run("Devo comprar PETR4?", ["out_of_scope"])
+    assert out["status"] == "refused" and "entities" not in out
 
 
 def test_unknown_intent_from_the_llm_fails_loudly():
@@ -81,7 +92,7 @@ def test_mermaid_comes_from_the_graph_and_lists_every_node():
         "resolve_company",
         "plan_metrics",
         "get_metric",
-        "retrieve",
+        "textual_branch",
         "synthesize",
         "verify",
         "respond",

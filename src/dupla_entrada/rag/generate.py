@@ -78,6 +78,10 @@ class Generated:
     llm_calls: int
 
 
+class LLMOutputError(Exception):
+    """The model refused, was cut off, or returned nothing parseable."""
+
+
 class LLM(Protocol):
     def answer(self, system: str, user: str) -> Answer: ...
 
@@ -238,14 +242,15 @@ class OpenAILLM:
         self.output_tokens = 0
         self.calls = 0
 
-    def answer(self, system: str, user: str) -> Answer:
+    def parse(self, system: str, user: str, schema: type[BaseModel]):
+        """Structured output of any Pydantic `schema`; raises `LLMOutputError` when unusable."""
         response = self.client.chat.completions.parse(
             model=self.model,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            response_format=Answer,
+            response_format=schema,
         )
         self.calls += 1
         if response.usage:
@@ -254,8 +259,16 @@ class OpenAILLM:
         choice = response.choices[0]
         parsed = choice.message.parsed
         if choice.message.refusal or choice.finish_reason == "length" or parsed is None:
-            return Answer(conclusive=True, answer="", citations=[])  # fails validation
+            raise LLMOutputError(
+                f"unusable output (finish_reason={choice.finish_reason})"
+            )
         return parsed
+
+    def answer(self, system: str, user: str) -> Answer:
+        try:
+            return self.parse(system, user, Answer)
+        except LLMOutputError:
+            return Answer(conclusive=True, answer="", citations=[])  # fails validation
 
 
 ANTHROPIC_DEFAULT = "claude-opus-5-5"

@@ -1,4 +1,4 @@
-"""State of the agent graph (card F3-01, spec section 6).
+"""State of the agent graph (spec section 6).
 
 A `TypedDict` (not Pydantic): LangGraph merges node updates key by key, and a plain dict state is
 the form its reducers work on without a validation step per node. Only `numeric_results` has a
@@ -10,14 +10,23 @@ Every other key has exactly one writer per step: last value wins.
 import operator
 from typing import Annotated, Literal, TypedDict
 
-Intent = Literal["numeric", "textual", "mixed"]
+Intent = Literal["numeric", "textual", "mixed", "out_of_scope"]
+RefusalReason = Literal[
+    "investment_advice",  # "devo comprar?", "vale a pena?"
+    "quote",  # prices and quotes (the system has no market data)
+    "outside_universe",  # company or topic not covered
+    "unsupported_plan",  # insurers, credit companies (D-04) or a metric the plan type lacks (RN-10)
+    "no_data",  # period without data
+    "other",
+]
+Status = Literal["answered", "inconclusive", "refused", "unverified"]
 
 MAX_VERIFY_RETRIES = (
     1  # spec: verify(fail, once) -> synthesize; RN-26 allows at most 2 loops
 )
 
 
-class MetricRequest(TypedDict):
+class PlanItem(TypedDict):
     """One unit of numeric work, the payload of a `Send` (company x metric x period)."""
 
     cvm_code: int
@@ -25,19 +34,13 @@ class MetricRequest(TypedDict):
     fiscal_year: int
 
 
-class NumericResult(TypedDict):
-    cvm_code: int
-    metric: str
-    fiscal_year: int
-    value: str  # Decimal as text: never a float (rule: money is Decimal)
-    provenance: str
+class MetricOutcome(TypedDict, total=False):
+    """What one `get_metric` task brings back: a result (tool JSON) or a typed error, never both."""
 
-
-class Evidence(TypedDict):
-    n: int
-    chunk_id: str
-    text: str
-    link: str
+    request: PlanItem
+    result: dict | None
+    error: dict | None
+    warnings: list[str]
 
 
 class Verdict(TypedDict):
@@ -48,14 +51,26 @@ class Verdict(TypedDict):
 class State(TypedDict, total=False):
     question: str
     intent: Intent
-    entities: list[dict]  # resolved companies
-    ambiguous: bool  # resolve_company could not pick one: ask the user
-    plan: list[MetricRequest]
+    company_texts: list[str]  # what the user wrote for each company
+    fiscal_years: list[int]
+    refusal_reason: RefusalReason | None
+    entities: list[dict]  # resolved companies: {"cvm_code", "name"}
+    unresolved: list[str]  # company texts nobody matched
+    plan: list[PlanItem]
+    plan_rejected: list[
+        dict
+    ]  # items the deterministic validation refused: {"item", "reason"}
     numeric_results: Annotated[
-        list[NumericResult], operator.add
+        list[MetricOutcome], operator.add
     ]  # merge of the Send results
-    evidence: list[Evidence]
+    evidence: list[dict]  # numbered passages: n, chunk_id, text, link, label
+    evidence_ok: bool  # grade_evidence: enough evidence to answer
     draft: str
+    citations: list[dict]
     verdict: Verdict
+    feedback: list[
+        str
+    ]  # what the verifier objected to, fed back to the next synthesize
     synth_attempts: int  # how many times synthesize ran
+    status: Status
     answer: str

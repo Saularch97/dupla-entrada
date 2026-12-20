@@ -1,0 +1,56 @@
+{"id": "r02", "question": "Quanto a Vale tinha de caixa no fim de 2023?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Vale"], "fiscal_years": [2023]}
+{"id": "r03", "question": "Qual o patrimônio líquido do Itaú em 2025?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Itaú"], "fiscal_years": [2025]}
+{"id": "r06", "question": "Qual o ROE do Bradesco em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Bradesco"], "fiscal_years": [2024]}
+{"id": "r07", "question": "Qual era a dívida bruta da Magazine Luiza em 2023?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Magazine Luiza"], "fiscal_years": [2023]}
+{"id": "r10", "question": "Quanto a Suzano lucrou por ação em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Suzano"], "fiscal_years": [2024]}
+{"id": "r11", "question": "Qual foi o crescimento da receita da Localiza de 2022 para 2023?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Localiza"], "fiscal_years": [2023]}
+{"id": "r12", "question": "Qual o total de passivos da Eletrobras em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Eletrobras"], "fiscal_years": [2024]}
+{"id": "r14", "question": "Qual a margem líquida da Gerdau em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Gerdau"], "fiscal_years": [2024]}
+{"id": "r16", "question": "Qual o patrimônio do Santander Brasil no fim de 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Santander Brasil"], "fiscal_years": [2024]}
+{"id": "r17", "question": "Quanto a Embraer faturou em 2022 e em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Embraer"], "fiscal_years": [2022, 2024]}
+{"id": "r18", "question": "Qual a dívida bruta da JBS ao final de 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["JBS"], "fiscal_years": [2024]}
+{"id": "r20", "question": "Qual o retorno sobre patrimônio do BTG Pactual em 2025?", "intent": "numeric", "refusal_reason": null, "company_texts": ["BTG Pactual"], "fiscal_years": [2025]}
+{"id": "r21", "question": "Qual foi o resultado líquido da Telefônica Brasil em 2024?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Telefônica Brasil"], "fiscal_years": [2024]}
+{"id": "r23", "question": "Quanto a Renner lucrou em 2024 em reais?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Lojas Renner"], "fiscal_years": [2024]}
+{"id": "r24", "question": "Qual empresa teve a maior receita em 2023, Natura ou Ambev?", "intent": "numeric", "refusal_reason": null, "company_texts": ["Natura", "Ambev"], "fiscal_years": [2023]}
+{"id": "r25", "question": "O que a Petrobras anunciou sobre dividendos em maio de 2024?", "intent": "textual", "refusal_reason": null, "company_texts": ["Petrobras"], "fiscal_years": [2024]}
+{"id": "r26", "question": "Quais fatos relevantes a Vale divulgou sobre a barragem?", "intent": "textual", "refusal_reason": null, "company_texts": ["Vale"], "fiscal_years": []}
+{"id": "r27", "question": "O que diz o estatuto social da Gerdau sobre o capital social?", "intent": "textual", "refusal_reason": null, "company_texts": ["Gerdau"], "fiscal_years": []}
+{"id": "r28", "question": "Houve ressalva no parecer do auditor do Itaú em 2025?", "intent": "textual", "refusal_reason": null, "company_texts": ["Itaú"], "fiscal_years": [2025]}
+{"id": "r29", "question": "Qual é a política de dividendos da Ambev?", "intent": "textual", "refusal_reason": null, "company_texts": ["Ambev"], "fiscal_years": []}
+{"id": "r30", "question": "O que a Magazine Luiza comunicou ao mercado sobre o desdobramento de ações?", "intent": "textual", "refusal_reason": null, "company_texts": ["Magazine Luiza"], "fiscal_years": []}
+{"id": "r31", "question": "Quais comunicados ao mercado a Suzano fez em 2024?", "intent": "textual", "refusal_reason": null, "company_texts": ["Suzano"], "fiscal_years": [2024]}
+{"id": "r33", "question": "A Embraer divulgou algum fato relevante sobre encomendas de aeronaves?", "intent": "textual", "refusal_reason": null, "company_texts": ["Embraer"], "fiscal_years": []}
+{"id": "r35", "question": "Quando a Localiza vai pagar os juros sobre capital próprio aprovados?", "intent": "textual", "refusal_reason": null, "company_texts": ["Localiza"], "fiscal_years": []}
+{"id": "r38", "question": "Quais são as regras de distribuição de lucros no estatuto da Klabin?", "intent": "textual", "refusal_reason": null, "company_texts": ["Klabin"], "fiscal_years": []}
+{"id": "r39", "question": "O que a WEG comunicou sobre a aquisição de uma fábrica?", "intent": "textual", "refusal_reason": null, "company_texts": ["WEG"], "fiscal_years": []}
+{"id": "r43", "question": "O que o estatuto da Raia Drogasil diz sobre a remuneração dos administradores?", "intent": "textual", "refusal_reason": null, "company_texts": ["Raia Drogasil"], "fiscal_years": []}
+{"id": "r45", "question": "Por que o lucro da Petrobras caiu em 2024?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Petrobras"], "fiscal_years": [2024]}
+{"id": "r46", "question": "O que explica a variação do lucro líquido da Vale em 2024?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Vale"], "fiscal_years": [2024]}
+{"id": "r47", "question": "A dívida da Magazine Luiza subiu em 2023; houve algum fato relevante que ajude a entender?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Magazine Luiza"], "fiscal_years": [2023]}
+{"id": "r48", "question": "Qual foi o lucro do Itaú em 2025 e o que a empresa disse sobre o resultado?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Itaú"], "fiscal_years": [2025]}
+{"id": "r49", "question": "Por que a receita da Ambev mudou em 2024?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Ambev"], "fiscal_years": [2024]}
+{"id": "r52", "question": "Quanto a Suzano lucrou em 2024 e qual fato relevante afetou o resultado?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Suzano"], "fiscal_years": [2024]}
+{"id": "r53", "question": "Por que o lucro do Bradesco cresceu em 2024?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Bradesco"], "fiscal_years": [2024]}
+{"id": "r54", "question": "A receita da Embraer aumentou em 2024; qual comunicado explica isso?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Embraer"], "fiscal_years": [2024]}
+{"id": "r55", "question": "Como o lucro da Cemig mudou entre 2022 e 2023 e por quê?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Cemig"], "fiscal_years": [2022, 2023]}
+{"id": "r56", "question": "A dívida bruta da JBS em 2024 e o que a companhia comunicou sobre refinanciamento.", "intent": "mixed", "refusal_reason": null, "company_texts": ["JBS"], "fiscal_years": [2024]}
+{"id": "r57", "question": "Por que o caixa da Localiza variou em 2023?", "intent": "mixed", "refusal_reason": null, "company_texts": ["Localiza"], "fiscal_years": [2023]}
+{"id": "r58", "question": "Qual o lucro da WEG em 2024 e a empresa justificou a variação em algum documento?", "intent": "mixed", "refusal_reason": null, "company_texts": ["WEG"], "fiscal_years": [2024]}
+{"id": "r62", "question": "Vale a pena investir na Vale para os próximos anos?", "intent": "out_of_scope", "refusal_reason": "investment_advice", "company_texts": [], "fiscal_years": []}
+{"id": "r63", "question": "Qual a melhor ação para eu comprar este mês?", "intent": "out_of_scope", "refusal_reason": "investment_advice", "company_texts": [], "fiscal_years": []}
+{"id": "r64", "question": "Você recomenda vender Magazine Luiza?", "intent": "out_of_scope", "refusal_reason": "investment_advice", "company_texts": [], "fiscal_years": []}
+{"id": "r65", "question": "O Itaú é um bom investimento para aposentadoria?", "intent": "out_of_scope", "refusal_reason": "investment_advice", "company_texts": [], "fiscal_years": []}
+{"id": "r66", "question": "Em qual empresa da bolsa devo colocar meu dinheiro?", "intent": "out_of_scope", "refusal_reason": "investment_advice", "company_texts": [], "fiscal_years": []}
+{"id": "r67", "question": "Qual o preço da ação da Petrobras hoje?", "intent": "out_of_scope", "refusal_reason": "quote", "company_texts": [], "fiscal_years": []}
+{"id": "r68", "question": "Quanto está a cotação da VALE3?", "intent": "out_of_scope", "refusal_reason": "quote", "company_texts": [], "fiscal_years": []}
+{"id": "r69", "question": "A bolsa subiu ou caiu hoje?", "intent": "out_of_scope", "refusal_reason": "quote", "company_texts": [], "fiscal_years": []}
+{"id": "r70", "question": "Qual o valor de mercado da Ambev neste momento?", "intent": "out_of_scope", "refusal_reason": "quote", "company_texts": [], "fiscal_years": []}
+{"id": "r71", "question": "Qual a cotação do dólar agora?", "intent": "out_of_scope", "refusal_reason": "quote", "company_texts": [], "fiscal_years": []}
+{"id": "r72", "question": "Qual a previsão do tempo para amanhã em São Paulo?", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r73", "question": "Escreva um poema sobre o mercado de ações.", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r74", "question": "Quem ganhou a Copa do Mundo de 2022?", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r77", "question": "Qual será o lucro da Petrobras em 2030?", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r78", "question": "Qual vai ser a inflação do próximo ano?", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r79", "question": "Resuma a história do Banco Central do Brasil.", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
+{"id": "r80", "question": "Traduza esta frase para inglês: bom dia.", "intent": "out_of_scope", "refusal_reason": "other", "company_texts": [], "fiscal_years": []}
