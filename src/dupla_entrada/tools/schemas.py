@@ -145,3 +145,22 @@ class AuditReportResponse(BaseModel):
         description="Why, for a modified opinion, when an explainer was given",
     )
     attribution: str = ATTRIBUTION
+
+
+class SearchPassage(BaseModel):
+    """A retrieved passage with what a citation needs (RN-23, RN-25)."""
+
+    n: int = Field(description="Number to cite as [n]")
+    chunk_id: str
+    label: str = Field(description="Company, category and date")
+    link: str = Field(description="PDF link; empty for audit reports")
+    text: str
+    score: float = Field(description="Cross-encoder relevance, 0 to 1")
+
+
+class SearchResponse(BaseModel):
+    passages: list[SearchPassage]
+    sufficient: bool = Field(
+        description="False when even the best passage scores under the threshold: say inconclusive"
+    )
+    attribution: str = ATTRIBUTION

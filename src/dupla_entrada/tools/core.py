@@ -21,6 +21,9 @@ from dupla_entrada.metrics.model import (
     PeriodNotFound,
 )
 from dupla_entrada.metrics.service import calculate, calculate_eps, plan_type_of
+from dupla_entrada.rag.embed import Embedder
+from dupla_entrada.rag.filters import Filters
+from dupla_entrada.rag.rerank import Reranker
 from dupla_entrada.tools.schemas import (
     AuditOpinion,
     AuditReportResponse,
@@ -34,6 +37,8 @@ from dupla_entrada.tools.schemas import (
     Provenance,
     ResolveResponse,
     Scope,
+    SearchPassage,
+    SearchResponse,
     ToolError,
 )
 
@@ -226,3 +231,38 @@ def get_audit_report(
         is_modified=modified,
         passages=passages,
     )
+
+
+@safe_tool
+def search_documents(
+    conn: psycopg.Connection,
+    embedder: Embedder,
+    reranker: Reranker,
+    query: str,
+    cvm_code: int | None = None,
+    category: str | None = None,
+    top: int = 5,
+) -> SearchResponse:
+    """Hybrid search (vector + Portuguese full-text, RRF) reranked, filtered by company/category.
+
+    Returns numbered passages with the PDF link. `sufficient` is False when the best score is under
+    the calibrated threshold (decision 36): the caller must answer "inconclusivo".
+    """
+    from dupla_entrada.rag.generate import build_evidence, is_sufficient
+    from dupla_entrada.rag.search import search
+
+    filters = Filters(cvm_code=cvm_code, category=category)
+    ranked = search(conn, embedder, reranker, query, filters, top)
+    evidence = build_evidence(ranked, top)
+    passages = [
+        SearchPassage(
+            n=e.n,
+            chunk_id=e.chunk_id,
+            label=e.label,
+            link=e.link,
+            text=e.text,
+            score=round(r.score, 4),
+        )
+        for e, r in zip(evidence, ranked, strict=False)
+    ]
+    return SearchResponse(passages=passages, sufficient=is_sufficient(ranked))

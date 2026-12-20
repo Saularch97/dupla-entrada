@@ -249,6 +249,7 @@ def test_langchain_tools_expose_names_enums_and_descriptions():
         "get_metric",
         "list_periods",
         "get_audit_report",
+        "search_documents",
     }
     schema = tools["get_metric"].args_schema.model_json_schema()  # type: ignore[union-attr]
     assert "net_income" in json.dumps(

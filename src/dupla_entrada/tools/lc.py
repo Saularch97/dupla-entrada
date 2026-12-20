@@ -50,6 +50,17 @@ class GetAuditReportInput(BaseModel):
     )
 
 
+class SearchDocumentsInput(BaseModel):
+    query: str = Field(description="The question or topic, in Portuguese")
+    cvm_code: int | None = Field(
+        default=None, description="Restrict to one company (CD_CVM)"
+    )
+    category: str | None = Field(
+        default=None,
+        description='e.g. "Fato Relevante", "Comunicado ao Mercado", "Estatuto Social"',
+    )
+
+
 def build_tools(database_url: str) -> list[StructuredTool]:
     def run(function: Callable[..., dict], **kwargs: object) -> dict:
         with psycopg.connect(database_url) as conn:
@@ -80,6 +91,19 @@ def build_tools(database_url: str) -> list[StructuredTool]:
     def get_audit_report(cvm_code: int, fiscal_year: int) -> dict:
         return run(core.get_audit_report, cvm_code=cvm_code, fiscal_year=fiscal_year)
 
+    def search_documents(
+        query: str, cvm_code: int | None = None, category: str | None = None
+    ) -> dict:
+        from dupla_entrada.rag.embed import VOYAGE_4, Embedder
+        from dupla_entrada.rag.hybrid import configure_session
+        from dupla_entrada.rag.rerank import Reranker
+
+        with psycopg.connect(database_url) as conn:
+            configure_session(conn)
+            return core.search_documents(
+                conn, Embedder(VOYAGE_4), Reranker(), query, cvm_code, category
+            )
+
     return [
         StructuredTool.from_function(
             resolve_company, name="resolve_company", args_schema=ResolveCompanyInput,
@@ -92,6 +116,10 @@ def build_tools(database_url: str) -> list[StructuredTool]:
         StructuredTool.from_function(
             list_periods, name="list_periods", args_schema=ListPeriodsInput,
             description="List the fiscal years that have data for a company, with document version and scopes.",
+        ),
+        StructuredTool.from_function(
+            search_documents, name="search_documents", args_schema=SearchDocumentsInput,
+            description="Search the company documents (material facts, notices, bylaws, dividend policy, audit reports) and return numbered passages with the PDF link. Never a source of numbers: use get_metric for those.",
         ),
         StructuredTool.from_function(
             get_audit_report, name="get_audit_report", args_schema=GetAuditReportInput,

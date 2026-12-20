@@ -1,0 +1,140 @@
+"""Textual branch as a subgraph (card F3-05): in isolation and inside the main graph, offline."""
+
+from dupla_entrada.graph.build import build_graph
+from dupla_entrada.graph.fake_llm import FakeLLM
+from dupla_entrada.graph.textual import (
+    audit_fact,
+    audit_requested,
+    build_evidence_dicts,
+    grade,
+    textual_subgraph,
+)
+from dupla_entrada.rag.hybrid import Result
+from dupla_entrada.rag.rerank import Reranked
+
+
+def result(i: int, text: str = "texto") -> Result:
+    return Result(
+        f"c{i}",
+        0.0,
+        "ipe:1",
+        "paragraphs",
+        text,
+        {
+            "company": "ACME",
+            "category": "Fato Relevante",
+            "ref_date": "2024-05-02",
+            "link": f"https://cvm/{i}",
+        },
+    )
+
+
+def subgraph(score: float = 0.9, audit=None, calls=None):
+    def find(question, codes):
+        if calls is not None:
+            calls.append(("find", codes))
+        return [result(i) for i in range(1, 8)]
+
+    def rerank(question, candidates):
+        return [
+            Reranked(c, score - i * 0.01, i + 1) for i, c in enumerate(candidates[:5])
+        ]
+
+    return textual_subgraph(find, rerank, audit)
+
+
+def test_subgraph_runs_alone_and_returns_numbered_evidence_with_links():
+    out = subgraph().invoke(
+        {
+            "question": "o que disse o fato relevante?",
+            "entities": [{"cvm_code": 9512, "name": "P"}],
+        }
+    )
+    assert out["evidence_ok"] and [e["n"] for e in out["evidence"]] == [1, 2, 3, 4, 5]
+    assert (
+        out["evidence"][0]["link"] == "https://cvm/1"
+        and "ACME" in out["evidence"][0]["label"]
+    )
+
+
+def test_weak_retrieval_means_inconclusive_and_no_evidence_is_passed_on():
+    out = subgraph(score=0.4).invoke({"question": "q"})
+    assert out["evidence_ok"] is False and out["evidence"] == []
+
+
+def test_the_company_filter_receives_every_resolved_company():
+    calls: list = []
+    subgraph(calls=calls).invoke(
+        {
+            "question": "q",
+            "entities": [{"cvm_code": 1, "name": "a"}, {"cvm_code": 2, "name": "b"}],
+        }
+    )
+    assert calls == [("find", [1, 2])]
+
+
+def test_audit_class_comes_from_sql_and_counts_as_evidence_even_with_weak_passages():
+    report = {
+        "cvm_code": 1,
+        "company_name": "ACME",
+        "ref_date": "2025-12-31",
+        "opinion": "qualified",
+        "passages": [{"text": "Base para opinião com ressalva: ..."}],
+    }
+    out = subgraph(score=0.2, audit=lambda code, year: report).invoke(
+        {
+            "question": "Houve ressalva do auditor em 2025?",
+            "entities": [{"cvm_code": 1, "name": "ACME"}],
+            "fiscal_years": [2025],
+        }
+    )
+    assert out["evidence_ok"] and out["evidence"][0]["chunk_id"] == "audit:1:2025"
+    assert "COM RESSALVA" in out["evidence"][0]["text"] and out["evidence"][0]["n"] == 1
+
+
+def test_audit_is_not_called_for_a_question_that_is_not_about_the_auditor():
+    out = subgraph(audit=lambda *a: 1 / 0).invoke(
+        {
+            "question": "o que a empresa anunciou?",
+            "entities": [{"cvm_code": 1, "name": "A"}],
+            "fiscal_years": [2025],
+        }
+    )
+    assert out["evidence_ok"]
+
+
+def test_pure_helpers():
+    assert audit_requested("Houve ressalva no parecer?") and not audit_requested(
+        "Quando paga o dividendo?"
+    )
+    assert (
+        grade([{"score": 0.71}], [])
+        and not grade([{"score": 0.69}], [])
+        and grade([], [{"x": 1}])
+        and not grade([], [])
+    )
+    fact = audit_fact(
+        {
+            "cvm_code": 1,
+            "company_name": "A",
+            "ref_date": "2025-12-31",
+            "opinion": "unqualified",
+            "passages": [],
+        }
+    )
+    assert "SEM RESSALVA" in fact["text"] and fact["link"] == ""
+    assert build_evidence_dicts([], [fact])[0]["n"] == 1
+
+
+def test_subgraph_plugs_into_the_main_graph_and_the_state_stays_json_friendly():
+    import json
+
+    main = build_graph(
+        FakeLLM(["textual"]),
+        nodes={"textual_branch": subgraph()},
+    )
+    out = main.invoke({"question": "o que anunciou?"})
+    assert (
+        out["evidence_ok"] and "candidates" not in out and "reranked" not in out
+    )  # private keys stay private
+    json.dumps(out["evidence"])
