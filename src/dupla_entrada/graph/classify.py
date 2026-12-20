@@ -57,7 +57,12 @@ def classify_node(llm, prompt: str = DEFAULT_PROMPT):
     system = PROMPTS[prompt]
 
     def classify(state: State) -> dict:
-        result = llm.parse(system, state["question"], Classification)
+        previous = state.get("last_entities") or []
+        user = state["question"]
+        if previous:  # a follow-up like "e o patrimônio?" names no company: tell the model who was discussed
+            names = ", ".join(e["name"] for e in previous)
+            user += f"\n\n(Contexto da conversa: empresas anteriores: {names}; anos: {state.get('last_fiscal_years') or 'nenhum'}.)"
+        result = llm.parse(system, user, Classification)
         return {
             "intent": result.intent,
             "refusal_reason": result.refusal_reason

@@ -7,7 +7,6 @@ without a reducer LangGraph raises `InvalidUpdateError` (see `scripts/warmup_lan
 Every other key has exactly one writer per step: last value wins.
 """
 
-import operator
 from typing import Annotated, Literal, TypedDict
 
 Intent = Literal["numeric", "textual", "mixed", "out_of_scope"]
@@ -49,6 +48,20 @@ class Verdict(TypedDict):
     reason: str
 
 
+RESET: MetricOutcome = {"__reset__": True}  # type: ignore[typeddict-item]
+
+
+def merge_results(
+    left: list[MetricOutcome] | None, right: list[MetricOutcome]
+) -> list[MetricOutcome]:
+    """Reducer of `numeric_results`: concatenate the `Send` results, except a RESET marker, which
+    starts the list over. A checkpointed thread keeps its state between turns, so without a reset the
+    results of turn 1 would leak into the answer of turn 2."""
+    if right and right[0].get("__reset__"):
+        return list(right[1:])
+    return [*(left or []), *right]
+
+
 class State(TypedDict, total=False):
     question: str
     intent: Intent
@@ -62,7 +75,7 @@ class State(TypedDict, total=False):
         dict
     ]  # items the deterministic validation refused: {"item", "reason"}
     numeric_results: Annotated[
-        list[MetricOutcome], operator.add
+        list[MetricOutcome], merge_results
     ]  # merge of the Send results
     evidence: list[dict]  # numbered passages: n, chunk_id, text, link, label
     evidence_ok: bool  # grade_evidence: enough evidence to answer
@@ -77,3 +90,5 @@ class State(TypedDict, total=False):
     synth_attempts: int  # how many times synthesize ran
     status: Status
     answer: str
+    last_entities: list[dict]  # survives turns: "e o patrimônio?" keeps the company
+    last_fiscal_years: list[int]

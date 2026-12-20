@@ -23,6 +23,7 @@ from langgraph.types import Send
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.state import (
     MAX_VERIFY_RETRIES,
+    RESET,
     Intent,
     PlanItem,
     State,
@@ -72,6 +73,19 @@ def after_verify(state: State) -> str:
     if state["verdict"]["ok"]:
         return "respond"
     return "synthesize" if state["synth_attempts"] <= MAX_VERIFY_RETRIES else "respond"
+
+
+PER_TURN_DEFAULTS: dict = {
+    "company_texts": [], "fiscal_years": [], "refusal_reason": None, "entities": [], "unresolved": [], "plan": [],
+    "plan_rejected": [], "sanity_warnings": [], "evidence": [], "evidence_ok": False, "draft": "", "final": False,
+    "citations": [], "sources": [], "feedback": [], "synth_attempts": 0, "status": "answered", "answer": "",
+}  # fmt: skip
+
+
+def start_turn(state: State) -> dict:
+    """First node of every turn. A checkpointed thread keeps the previous turn's state, so every
+    per-turn key is reset here; only `last_entities` / `last_fiscal_years` carry over on purpose."""
+    return {**PER_TURN_DEFAULTS, "numeric_results": [RESET]}
 
 
 # --- stub nodes (write fixed values) ---------------------------------------------
@@ -163,6 +177,7 @@ def build_graph(
         return {"verdict": verify_fn(state)} if verify_fn else stub_verify(state)
 
     g = StateGraph(State)
+    g.add_node("start_turn", start_turn)
     g.add_node("classify", (nodes or {}).get("classify", classify_stub))
     g.add_node("resolve_company", impl["resolve_company"])
     g.add_node(
@@ -182,7 +197,8 @@ def build_graph(
     g.add_node("respond", impl["respond"])
     g.add_node("refuse", impl["refuse"])
 
-    g.add_edge(START, "classify")
+    g.add_edge(START, "start_turn")
+    g.add_edge("start_turn", "classify")
     g.add_conditional_edges("classify", after_classify, ["resolve_company", "refuse"])
     g.add_conditional_edges("resolve_company", after_resolve, ["route", "refuse"])
     g.add_conditional_edges("route", route, ["plan_metrics", "textual_branch"])

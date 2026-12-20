@@ -34,9 +34,12 @@ class SpyStore(InMemoryStore):
         return super().put(namespace, key, value, *a, **kw)
 
 
-def graph_with(resolver, store=None):
+def graph_with(resolver, store=None, texts=("Itaú",)):
     return build_graph(
-        nodes={"resolve_company": resolve_node(resolver)},
+        nodes={
+            "classify": lambda s: {"intent": "numeric", "company_texts": list(texts)},
+            "resolve_company": resolve_node(resolver),
+        },
         checkpointer=InMemorySaver(),
         store=store,
     )
@@ -47,7 +50,7 @@ def cfg(thread: str, user: str = "u1") -> dict:
 
 
 AMBIGUOUS = Ambiguous((cand(1, "ITAUSA S.A."), cand(2, "ITAÚ UNIBANCO HOLDING S.A.")))
-INPUT = {"question": "lucro do Itaú", "intent": "numeric", "company_texts": ["Itaú"]}
+INPUT = {"question": "lucro do Itaú"}
 
 
 def test_resolved_company_needs_no_pause():
@@ -119,8 +122,8 @@ def test_alias_key_ignores_accents_case_and_spaces():
 
 
 def test_unknown_company_with_no_other_entity_refuses_as_outside_the_universe():
-    graph = graph_with(Resolver({"Zeta": NotFound()}))
-    out = graph.invoke({**INPUT, "company_texts": ["Zeta"]}, cfg("a"))
+    graph = graph_with(Resolver({"Zeta": NotFound()}), texts=("Zeta",))
+    out = graph.invoke(INPUT, cfg("a"))
     assert out["status"] == "refused" and out["refusal_reason"] == "outside_universe"
     assert out["unresolved"] == ["Zeta"]
 

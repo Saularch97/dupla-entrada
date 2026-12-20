@@ -19,7 +19,7 @@ def test_numeric_question_runs_end_to_end_with_stubs():
         "net_income",
         "equity",
     ]
-    assert "evidence" not in out  # the textual branch did not run
+    assert out["evidence"] == []  # the textual branch did not run
     assert out["answer"].endswith("Fonte: CVM")
     assert llm.calls == 1 and llm.unused == 0
 
@@ -28,7 +28,7 @@ def test_textual_question_skips_the_numeric_branch():
     out, _ = run("O que disse o fato relevante?", ["textual"])
     assert out["evidence"][0]["chunk_id"] == "stub"
     assert (
-        out["numeric_results"] == [] and "plan" not in out
+        out["numeric_results"] == [] and out["plan"] == []
     )  # reducer keys start empty
 
 
@@ -48,7 +48,7 @@ def test_send_results_are_merged_by_the_reducer():
 
 def test_out_of_scope_goes_straight_to_refuse():
     out, _ = run("Devo comprar PETR4?", ["out_of_scope"])
-    assert out["status"] == "refused" and "entities" not in out
+    assert out["status"] == "refused" and out["entities"] == []
 
 
 def test_unknown_intent_from_the_llm_fails_loudly():

@@ -103,6 +103,16 @@ def resolve_node(resolver: Resolver) -> Callable[..., dict]:
                         {"cvm_code": code, "name": name},
                     )
         update: dict = {"entities": entities, "unresolved": unresolved}
+        if not state.get("company_texts") and state.get("last_entities"):
+            # a follow-up that names no company: keep talking about the previous one(s)
+            update["entities"] = state["last_entities"]
+            if not state.get("fiscal_years"):
+                update["fiscal_years"] = state.get("last_fiscal_years", [])
+        if update["entities"]:  # remembered for follow-ups such as "e o patrimônio?"
+            update["last_entities"] = update["entities"]
+            years = update.get("fiscal_years") or state.get("fiscal_years")
+            if years:
+                update["last_fiscal_years"] = years
         if unresolved and not entities:
             update["refusal_reason"] = "outside_universe"
         return update

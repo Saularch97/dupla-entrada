@@ -52,7 +52,7 @@ def test_out_of_scope_visits_neither_branch():
         {"intent": "out_of_scope", "refusal_reason": "investment_advice"}
     )
     path = visited(graph, "Devo comprar?")
-    assert path == ["classify", "refuse"]
+    assert path == ["start_turn", "classify", "refuse"]
 
 
 def test_numeric_question_visits_the_numeric_branch_only():
