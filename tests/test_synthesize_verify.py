@@ -119,12 +119,9 @@ def test_recursion_limit_is_a_second_brake():
 def test_every_item_failing_answers_without_calling_the_llm():
     llm = FakeLLM([])
     out = run(llm, numeric=False)
-    assert (
-        llm.calls == 0
-        and "Não consegui obter" in out["answer"]
-        and "sem dados" in out["answer"]
-    )
-    assert out["status"] == "inconclusive"
+    assert llm.calls == 0 and "sem dados" in out["answer"]
+    # RN-13: a period without data is a refusal with a reason, not a generic failure
+    assert out["status"] == "refused" and out["refusal_reason"] == "no_data"
 
 
 def test_textual_question_without_evidence_is_inconclusive_without_the_llm():
@@ -212,7 +209,11 @@ def test_validation_and_quote_helpers():
         validate_answer(Answer(conclusive=True, answer=" ", citations=[]), set())
         == "empty_answer"
     )
-    assert deterministic_failure({"intent": "textual"}) == INCONCLUSIVE
+    assert deterministic_failure({"intent": "textual"}) == (
+        INCONCLUSIVE,
+        "inconclusive",
+        None,
+    )
     from dupla_entrada.verify.numbers import extract_numbers
 
     number = extract_numbers("R$ 13,45 bilhões").numbers[0]
@@ -261,3 +262,44 @@ def test_dates_reach_the_model_in_brazilian_format():
     from dupla_entrada.graph.answer import br_date
 
     assert br_date("2025-12-31") == "31/12/2025"
+
+
+def test_a_metric_that_does_not_apply_to_the_plan_type_is_a_refusal_with_the_suggestion():
+    from dupla_entrada.graph.answer import deterministic_failure
+
+    state = {
+        "intent": "numeric",
+        "numeric_results": [],
+        "plan_rejected": [
+            {
+                "item": {},
+                "reason": "net_margin não se aplica ao tipo de plano bank",
+                "suggestion": "roe",
+            }
+        ],
+    }
+    text, status, reason = deterministic_failure(state)
+    assert (
+        status == "refused" and reason == "unsupported_plan" and "Sugestão: roe" in text
+    )
+
+
+def test_mixed_errors_are_not_called_a_refusal():
+    from dupla_entrada.graph.answer import deterministic_failure
+
+    outcomes = [
+        {
+            "request": {"metric": "equity", "cvm_code": 1, "fiscal_year": 2024},
+            "result": None,
+            "error": {"type": "PeriodNotFound", "error": "x"},
+        },
+        {
+            "request": {"metric": "equity", "cvm_code": 2, "fiscal_year": 2024},
+            "result": None,
+            "error": {"type": "AccountNotFound", "error": "y"},
+        },
+    ]
+    text, status, reason = deterministic_failure(
+        {"intent": "numeric", "numeric_results": outcomes}
+    )
+    assert status == "inconclusive" and reason is None and "Não consegui obter" in text

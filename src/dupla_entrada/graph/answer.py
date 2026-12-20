@@ -123,14 +123,40 @@ def validate_answer(answer: Answer, evidence_numbers: set[int]) -> str:
     return ""
 
 
-def deterministic_failure(state: State) -> str | None:
-    """No LLM needed when nothing can be said: every numeric item failed, or the textual side has no evidence."""
+def failure_reason(state: State) -> str | None:
+    """Why every numeric item failed, when that is a REFUSAL (RN-13) and not an internal error:
+    the metric does not apply to the plan type, or there is no data for the period."""
+    outcomes = [o for o in state.get("numeric_results", []) if o.get("error")]
+    rejected = state.get("plan_rejected", [])
+    kinds: set[str] = set()
+    for o in outcomes:
+        kinds.add(
+            {
+                "MetricNotApplicable": "unsupported_plan",
+                "PeriodNotFound": "no_data",
+            }.get(o["error"].get("type", ""), "other")
+        )
+    for r in rejected:
+        kinds.add(
+            "no_data"
+            if "fora do intervalo" in r["reason"]
+            else "unsupported_plan"
+            if "não se aplica" in r["reason"]
+            else "other"
+        )
+    kinds.discard("")
+    return kinds.pop() if len(kinds) == 1 and kinds != {"other"} else None
+
+
+def deterministic_failure(state: State) -> tuple[str, str, str | None] | None:
+    """(text, status, refusal_reason) when nothing can be said without the LLM: every numeric item
+    failed, or the textual side has no evidence. Never calls the model."""
     intent = state["intent"]
     outcomes = state.get("numeric_results", [])
     has_results = any(o.get("result") for o in outcomes)
     has_evidence = bool(state.get("evidence_ok") and state.get("evidence"))
     if intent == "textual" and not has_evidence:
-        return INCONCLUSIVE
+        return INCONCLUSIVE, "inconclusive", None
     if intent in ("numeric", "mixed") and not has_results and not has_evidence:
         lines = [
             unavailable_line(o) for o in outcomes if o.get("error") and o.get("request")
@@ -140,9 +166,11 @@ def deterministic_failure(state: State) -> str | None:
             + (f" Sugestão: {r['suggestion']}." if r.get("suggestion") else "")
             for r in state.get("plan_rejected", [])
         ]
-        return "Não consegui obter o que foi pedido:\n" + (
-            "\n".join(lines) or "- nenhum dado encontrado."
-        )
+        detail = "\n".join(lines) or "- nenhum dado encontrado."
+        reason = failure_reason(state)
+        if reason:
+            return f"{REFUSALS[reason]}\n\nDetalhes:\n{detail}", "refused", reason
+        return f"Não consegui obter o que foi pedido:\n{detail}", "inconclusive", None
     return None
 
 
@@ -154,12 +182,14 @@ def synthesize_node(llm):
         attempts = state.get("synth_attempts", 0) + 1
         failure = deterministic_failure(state)
         if failure is not None:
+            text, status, reason = failure
             return {
-                "draft": failure,
+                "draft": text,
                 "citations": [],
                 "synth_attempts": attempts,
                 "final": True,
-                "status": "inconclusive",
+                "status": status,
+                "refusal_reason": reason,
             }
         answer = llm.parse(SYSTEM, build_user_prompt(state), Answer)
         numbers = {e["n"] for e in state.get("evidence", [])}
