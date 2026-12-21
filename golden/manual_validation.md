@@ -22,16 +22,16 @@ differ from the "profit attributable to controlling shareholders" that companies
 | Santander Brasil | net_income | consolidated | 12.97 bi | R$ 12.965.123 mil (aggregator copy of the annual report) | PDF not opened | likely, unconfirmed |
 | Santander Brasil | equity | consolidated | 126.55 bi | R$ 126.553.144 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
 | Santander Brasil | total_assets | consolidated | 1,270.03 bi | R$ 1.270.029.465 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
-| BTG Pactual | net_income | consolidated | 16.66 bi | R$ 15.947 mi in the 4T25 release (original); 16.684,8 mi adjusted | BTG 4T25 results release PDF | UNEXPLAINED: golden 16,66 is neither; the restated v2 figure was not found in a document I could open |
-| BTG Pactual | equity | consolidated | 80.29 bi | R$ 80.293.552 mil (restated); originally 76.910 mi | same 1S26 IFRS PDF; the original is in the 4T25 release | yes (restated version, see D-06) |
-| BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 809.301.519 mil (restated); originally 805.968.339 mil | BTG 1S26 IFRS interim PDF (RI), 31/12/2025 column; the 4T25 release shows the original 805.968 | yes (restated version, see D-06) |
-| Petrobras | net_income | consolidated | 110.61 bi | R$ 110,6 bi | Agência Brasil news article quoted by Diário do Planalto; PDF not opened | likely, unconfirmed |
-| Petrobras | equity | consolidated | 417.59 bi | R$ 417,59 bi | ADVFN snippet only | likely, unconfirmed |
-| Petrobras | total_assets | consolidated | 1,223.39 bi | R$ 1.223.389 mi | aggregator snippets only | likely, unconfirmed |
-| Vale | net_income | consolidated | 11.81 bi | R$ 13,8 bi attributable to shareholders (6-K summary) | golden 11,81 is incl. minorities; a minority loss of ~R$ 2 bi would explain it, not proven | unconfirmed |
-| Vale | equity | consolidated | 188.93 bi | | | |
-| Vale | total_assets | consolidated | 476.09 bi | | | |
-| Ambev | net_income | consolidated | 15.99 bi | | | |
+| BTG Pactual | net_income | consolidated | 16.66 bi | R$ 16.664 mi (3.09, incl. minorities) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated DRE 3.09 | yes (version 2) |
+| BTG Pactual | equity | consolidated | 80.29 bi | R$ 80.294 mi (2.08) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated BPP 2.08 | yes (version 2; v1 said 76.910) |
+| BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 809.302 mi (1) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated BPA 1 | yes (version 2; v1 said 805.968) |
+| Petrobras | net_income | consolidated | 110.61 bi | R$ 110.605 mi (3.11) | CVM DFP XML Petrobras v1 (downloaded from the CVM site by Saulo), consolidated DRE 3.11 | yes |
+| Petrobras | equity | consolidated | 417.59 bi | R$ 417.587 mi (2.03) | CVM DFP XML Petrobras v1 (downloaded from the CVM site by Saulo), consolidated BPP 2.03 | yes |
+| Petrobras | total_assets | consolidated | 1,223.39 bi | R$ 1.223.389 mi (1) | CVM DFP XML Petrobras v1 (downloaded from the CVM site by Saulo), consolidated BPA 1 | yes |
+| Vale | net_income | consolidated | 11.81 bi | R$ 11.811 mi (3.11) | CVM DFP XML Vale v2 (v1 is identical) (downloaded from the CVM site by Saulo), consolidated DRE 3.11 | yes |
+| Vale | equity | consolidated | 188.93 bi | R$ 188.926 mi (2.03) | CVM DFP XML Vale v2 (v1 is identical) (downloaded from the CVM site by Saulo), consolidated BPP 2.03 | yes |
+| Vale | total_assets | consolidated | 476.09 bi | R$ 476.094 mi (1) | CVM DFP XML Vale v2 (v1 is identical) (downloaded from the CVM site by Saulo), consolidated BPA 1 | yes |
+| Ambev | net_income | consolidated | 15.99 bi | R$ 15.988 mi (3.11) | CVM DFP XML Ambev v1 (downloaded from the CVM site by Saulo), consolidated DRE 3.11 | yes |
 | Ambev | equity | consolidated | 88.77 bi | R$ 88.774,8 mi | Ambev 1T26 results release (RI PDF), balance sheet 31/12/2025 column; not the DFP | yes |
 | Ambev | total_assets | consolidated | 145.09 bi | R$ 145.087,2 mi | Ambev 1T26 results release (RI PDF), balance sheet 31/12/2025 column; not the DFP | yes |
 | WEG | net_income | consolidated | 6.78 bi | R$ 6.775.958 mil | WEG S.A. Demonstrações Financeiras 31/12/2025 (RI PDF), consolidated columns | yes |
@@ -62,3 +62,12 @@ differ from the "profit attributable to controlling shareholders" that companies
 - BTG assets and equity: confirmed in the 1S26 IFRS PDF (809,30 bi and 80,29 bi in the 31/12/2025 column), so the golden values follow the restated version. Confirmed total: 21 of 30.
 - BTG net income needs attention: the 4T25 release (original version) says 15.947 mi, golden says 16,66 bi, and the adjusted figure is 16.684,8 mi. Version 2 of the DFP may have changed it; I could not open a document with the restated 2025 net income. Please check it in the CVM DFP of BTG (version 2, received 2026-03-24).
 - Sites that refused my requests (HTTP 403): SEC EDGAR, financialfilings.com, marketscreener. I did not work around them. Vale (3 values), Ambev net income and Santander net income have no primary document I could open.
+
+## Update 5 (2026-12-21): CVM DFP XML files read
+
+Saulo downloaded the DFP XML files from the CVM site (Petrobras v1, Ambev v1, Vale v1 and v2, BTG v2). I read the consolidated statements in them (account 1 for assets, the consolidated equity line, 3.09 or 3.11 for net income, thousands scale).
+
+- All 10 values of those four companies match golden exactly, plus Ambev net income. BTG net income is R$ 16.664 mi in version 2, so the golden 16,66 bi is right; the R$ 15.947 mi in the 4T25 release is probably the share of controllers (not verified).
+- Vale versions 1 and 2 have the same values on these lines, so the restatement did not touch them.
+- Confirmed total: **29 of 30**. Only Santander net income (R$ 12,97 bi) is left, with no primary document opened.
+- Caveat: the PDFs in the download are cut at 8 or 16 MiB, so they were not used. The XML number formats are mixed (`809.301.519` and `685750590,0000000000`): any parser of these files must handle both.
