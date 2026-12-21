@@ -56,6 +56,21 @@ def test_empty_keys_from_compose_do_not_turn_tracing_on():
     assert tracing_callbacks(config) == []
 
 
+def test_langfuse_host_accepts_both_names_the_langfuse_ui_uses(monkeypatch):
+    monkeypatch.delenv("LANGFUSE_HOST", raising=False)
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")
+    assert (
+        Config(database_url="postgresql://x", _env_file=None).langfuse_host
+        == "https://us.cloud.langfuse.com"
+    )
+    monkeypatch.delenv("LANGFUSE_BASE_URL")
+    monkeypatch.setenv("LANGFUSE_HOST", "http://other:3000")
+    assert (
+        Config(database_url="postgresql://x", _env_file=None).langfuse_host
+        == "http://other:3000"
+    )
+
+
 def test_flush_and_check_are_harmless_without_keys():
     from dupla_entrada.observability import check_tracing, flush_tracing
 

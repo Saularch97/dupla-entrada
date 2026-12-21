@@ -22,8 +22,10 @@ def main() -> int:
         return 1
     from langfuse import get_client
 
-    with get_client().start_as_current_span(name="check_langfuse") as span:
-        span.update(input="ping", output="pong")
+    with get_client().start_as_current_observation(
+        name="check_langfuse", as_type="span", input="ping", output="pong"
+    ):
+        pass
     flush_tracing()
     print(
         f"OK: keys accepted by {settings.langfuse_host}; look for the trace 'check_langfuse'"

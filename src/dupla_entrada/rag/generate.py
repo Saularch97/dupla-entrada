@@ -234,9 +234,9 @@ class OpenAILLM:
     A refusal, truncation or missing parsed object counts as an invalid answer."""
 
     def __init__(self, model: str, api_key: str | None = None, client=None) -> None:
-        import openai
+        from dupla_entrada.observability import openai_client_class
 
-        self.client = client or openai.OpenAI(api_key=api_key)
+        self.client = client or openai_client_class()(api_key=api_key)
         self.model = model
         self.input_tokens = 0
         self.output_tokens = 0

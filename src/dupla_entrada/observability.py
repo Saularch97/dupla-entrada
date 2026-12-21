@@ -52,6 +52,24 @@ def tracing_callbacks(config: Config) -> list:
     return [CallbackHandler()]
 
 
+def openai_client_class():
+    """`openai.OpenAI`, or Langfuse's drop-in wrapper of it when tracing is on.
+
+    The graph calls the OpenAI SDK directly (not a LangChain model), so the callback handler cannot see
+    those calls. The wrapper records each one as a generation: prompt, answer, model, tokens and cost.
+    """
+    import openai
+
+    from dupla_entrada.config import settings
+
+    if not tracing_enabled(settings):
+        return openai.OpenAI
+    from langfuse.openai import OpenAI
+
+    _start_client(settings)
+    return OpenAI
+
+
 def flush_tracing() -> None:
     """Send what is still buffered. Safe to call when tracing is off."""
     if _client_started:
