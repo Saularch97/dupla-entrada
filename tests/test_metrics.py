@@ -302,6 +302,86 @@ def test_restatement_returns_the_value_of_the_current_version(conn):
     assert (income.value, income.version, income.doc_id) == (Decimal(90), 2, 11)
 
 
+def add_next_year_doc(conn, doc_id, cvm_code, previous_values, latest_values=None):
+    """A DFP of the year after YEAR_END: its PENÚLTIMO column holds YEAR_END (the restated figures)."""
+    next_end = date(YEAR_END.year + 1, 12, 31)
+    conn.execute(
+        "INSERT INTO dfp_document VALUES (%s, %s, %s, 1, 'DFP', %s, NULL)",
+        (doc_id, cvm_code, next_end, date(next_end.year + 1, 3, 1)),
+    )
+    for order, values, fiscal_end in (
+        ("previous", previous_values, YEAR_END),
+        ("latest", latest_values or {}, next_end),
+    ):
+        for (statement, code, name), value in values.items():
+            conn.execute(
+                "INSERT INTO dfp_account (cvm_code, ref_date, version, statement, scope, period_order, account_code,"
+                " account_name, original_value, scale, value_brl, fiscal_year_end, is_fixed_account, source_file)"
+                " VALUES (%s, %s, 1, %s, 'consolidated', %s, %s, %s, %s, 'unit', %s, %s, true, 'f.csv')",
+                (
+                    cvm_code,
+                    next_end,
+                    statement,
+                    order,
+                    code,
+                    name,
+                    Decimal(value),
+                    Decimal(value),
+                    fiscal_end,
+                ),
+            )
+    conn.commit()
+
+
+@pytest.mark.integration
+def test_d06_the_next_year_document_overrides_the_value_of_the_year(conn):
+    """Decision 53: the year's own DFP says 100, the next year's PENÚLTIMO column (restated) says 80: 80 wins."""
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+    add_next_year_doc(
+        conn,
+        20,
+        1,
+        {
+            ("DRE", "3.01", "Receita de Venda de Bens e/ou Serviços"): "1000",
+            ("DRE", "3.11", "Lucro/Prejuízo Consolidado do Período"): "80",
+            ("DRE", "3.99", "Lucro por Ação"): "0",
+        },
+    )
+
+    income = calculate(conn, 1, "net_income", YEAR_END)
+
+    assert income.value == Decimal(80)
+    assert (
+        income.doc_id == 20
+    )  # provenance points at the document that supplied the value
+    assert income.fiscal_year_end == YEAR_END
+
+
+@pytest.mark.integration
+def test_d06_without_a_next_year_document_the_own_document_is_used(conn):
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+
+    income = calculate(conn, 1, "net_income", YEAR_END)
+
+    assert (income.value, income.doc_id) == (Decimal(100), 10)
+
+
+@pytest.mark.integration
+def test_d06_falls_back_per_statement_and_never_mixes_lines_inside_one_statement(conn):
+    """The next-year document only carries the income statement: equity still comes from the year's own DFP,
+    and net income comes entirely from the newer document (one statement never mixes two documents)."""
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+    add_next_year_doc(
+        conn, 20, 1, {("DRE", "3.11", "Lucro/Prejuízo Consolidado do Período"): "80"}
+    )
+
+    equity = calculate(conn, 1, "equity", YEAR_END)
+    income = calculate(conn, 1, "net_income", YEAR_END)
+
+    assert (equity.value, equity.doc_id) == (Decimal(500), 10)
+    assert (income.value, income.doc_id) == (Decimal(80), 20)
+
+
 @pytest.mark.integration
 def test_scope_defaults_to_consolidated_falls_back_to_individual_and_can_be_forced(
     conn,

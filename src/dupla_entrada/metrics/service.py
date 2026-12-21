@@ -2,6 +2,8 @@
 
 The arithmetic (`ratio`, `growth`) is pure. Only `load_accounts` and `resolve_scope` read the database,
 and they only read the CURRENT version of each document (view v_current_dfp_document, RN-04).
+D-06 (decision 53): the value of a fiscal year is the newest one published. The DFP of the next year carries
+the year in its PENÚLTIMO column, possibly restated, so it wins over the ÚLTIMO column of the DFP of the year itself.
 """
 
 from datetime import date
@@ -104,6 +106,44 @@ def load_accounts(
     return [Account(*row) for row in rows]
 
 
+def load_newest_accounts(
+    conn: psycopg.Connection,
+    cvm_code: int,
+    fiscal_year_end: date,
+    scope: str,
+    statement: str,
+) -> list[Account]:
+    """D-06: the lines of `fiscal_year_end` from the newest current document that contains that year.
+
+    Candidates: the DFP of the year itself (ÚLTIMO) and any later DFP (PENÚLTIMO of the fiscal year).
+    The one with the highest ref_date wins; its lines are never mixed with another document's.
+    """
+    rows = conn.execute(
+        """SELECT d.doc_id, a.version, a.ref_date, a.fiscal_year_end, a.scope, a.statement,
+                  a.account_code, a.account_name, a.value_brl, a.source_file
+           FROM v_current_dfp_document d
+           JOIN dfp_account a ON (a.cvm_code, a.ref_date, a.version) = (d.cvm_code, d.ref_date, d.version)
+           WHERE d.cvm_code = %s AND a.scope = %s AND a.statement = %s AND a.column_name = ''
+             AND a.fiscal_year_end = %s
+             AND ((d.ref_date = %s AND a.period_order = %s) OR (d.ref_date > %s AND a.period_order = %s))
+           ORDER BY d.ref_date DESC, a.account_code""",
+        (
+            cvm_code,
+            scope,
+            statement,
+            fiscal_year_end,
+            fiscal_year_end,
+            LATEST,
+            fiscal_year_end,
+            PREVIOUS,
+        ),
+    ).fetchall()
+    if not rows:
+        return []
+    newest = rows[0][2]  # ref_date of the newest document
+    return [Account(*row) for row in rows if row[2] == newest]
+
+
 # ---------------------------------------------------------------------------
 # Metrics
 # ---------------------------------------------------------------------------
@@ -130,9 +170,14 @@ def _basic(
     plan = plan_type_of(conn, cvm_code)
     definition = _definition(metric, plan)
     used_scope = resolve_scope(conn, cvm_code, ref_date, scope)
-    accounts = load_accounts(
-        conn, cvm_code, ref_date, used_scope, definition.statement, period
-    )
+    if period == LATEST:
+        accounts = load_newest_accounts(
+            conn, cvm_code, ref_date, used_scope, definition.statement
+        )
+    else:
+        accounts = load_accounts(
+            conn, cvm_code, ref_date, used_scope, definition.statement, period
+        )
     selected = definition.selector(
         accounts
     )  # raises AccountNotFound / AmbiguousAccount
