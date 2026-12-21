@@ -19,9 +19,9 @@ differ from the "profit attributable to controlling shareholders" that companies
 | Banco do Brasil | net_income | consolidated | 16.78 bi | R$ 16.781.938 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
 | Banco do Brasil | equity | consolidated | 193.57 bi | R$ 193.567.416 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
 | Banco do Brasil | total_assets | consolidated | 2,455.14 bi | R$ 2.455.143.253 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
-| Santander Brasil | net_income | consolidated | 12.97 bi | R$ 12.965.123 mil (aggregator copy of the annual report) | PDF not opened | likely, unconfirmed |
-| Santander Brasil | equity | consolidated | 126.55 bi | R$ 126.553.144 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
-| Santander Brasil | total_assets | consolidated | 1,270.03 bi | R$ 1.270.029.465 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
+| Santander Brasil | net_income | consolidated | 12.97 bi | R$ 12.965 mi (3.11) | CVM DFP XML Santander v2 (downloaded from the CVM site by Saulo), consolidated DRE 3.11 | yes |
+| Santander Brasil | equity | consolidated | 126.55 bi | R$ 126.553 mi (2.07) | CVM DFP XML Santander v2 (downloaded from the CVM site by Saulo), consolidated BPP 2.07 | yes |
+| Santander Brasil | total_assets | consolidated | 1,270.03 bi | R$ 1.270.029 mi (1) | CVM DFP XML Santander v2 (downloaded from the CVM site by Saulo), consolidated BPA 1 | yes |
 | BTG Pactual | net_income | consolidated | 16.66 bi | R$ 16.664 mi (3.09, incl. minorities) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated DRE 3.09 | yes (version 2) |
 | BTG Pactual | equity | consolidated | 80.29 bi | R$ 80.294 mi (2.08) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated BPP 2.08 | yes (version 2; v1 said 76.910) |
 | BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 809.302 mi (1) | CVM DFP XML BTG v2 (downloaded from the CVM site by Saulo), consolidated BPA 1 | yes (version 2; v1 said 805.968) |
@@ -71,3 +71,9 @@ Saulo downloaded the DFP XML files from the CVM site (Petrobras v1, Ambev v1, Va
 - Vale versions 1 and 2 have the same values on these lines, so the restatement did not touch them.
 - Confirmed total: **29 of 30**. Only Santander net income (R$ 12,97 bi) is left, with no primary document opened.
 - Caveat: the PDFs in the download are cut at 8 or 16 MiB, so they were not used. The XML number formats are mixed (`809.301.519` and `685750590,0000000000`): any parser of these files must handle both.
+
+## Update 6 (2026-12-21): all 30 confirmed
+
+Santander DFP version 2 (consolidated, thousands): net income 12.965 mi, equity 126.553 mi, total assets 1.270.029 mi. All match golden. **30 of 30 values confirmed, no mismatch**, so no account rule is wrong for these 10 companies (banks and non-financials).
+
+Side finding: Santander version 1 has the 2025 consolidated columns at zero (only the 2024 column is filled), and version 2 is the real filing. This is why the loader must always read the current (highest) version.
