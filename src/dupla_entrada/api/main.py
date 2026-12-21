@@ -68,6 +68,9 @@ class Backend:
     store: Any
     resolver: Callable[[str], Any]
     close: Callable[[], None] = lambda: None
+    callbacks: Callable[[], list] = (
+        list  # a fresh tracing handler per run; [] = no tracing
+    )
     limiter: RateLimiter | None = None  # None: no limit (tests, local use)
     trust_proxy: bool = False
 
@@ -214,7 +217,7 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
             for chunk in stream_run(
                 backend,
                 {"question": request.question},
-                run_config(thread, request.user_id),
+                run_config(thread, request.user_id, backend.callbacks()),
             ):
                 if chunk.startswith(
                     ("event: answer", "event: error", "event: interrupt")
@@ -240,7 +243,7 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
         backend: Backend = app.state.backend
         if blocked := rate_limited(backend, http):
             return blocked
-        config = run_config(request.thread_id, request.user_id)
+        config = run_config(request.thread_id, request.user_id, backend.callbacks())
         if not backend.agent.get_state(config).next:
             raise HTTPException(
                 status_code=409, detail="this conversation has no pending question"
@@ -263,6 +266,7 @@ def production_backend() -> Backend:
     from dupla_entrada.graph.agent import build_agent
     from dupla_entrada.graph.persist import persistence
     from dupla_entrada.graph.resolve import db_resolver
+    from dupla_entrada.observability import flush_tracing, tracing_callbacks
     from dupla_entrada.rag.embed import VOYAGE_4, Embedder
     from dupla_entrada.rag.generate import make_llm
     from dupla_entrada.rag.rerank import Reranker
@@ -288,13 +292,19 @@ def production_backend() -> Backend:
         store,
         source_line=freshness_line(settings.tools_database_url),
     )
+
+    def close() -> None:
+        stack.close()
+        flush_tracing()  # do not lose the last traces on shutdown
+
     return Backend(
         agent,
         store,
         db_resolver(settings.tools_database_url),
-        stack.close,
+        close,
         limiter=RateLimiter(settings.rate_limit_per_minute),
         trust_proxy=settings.trust_proxy,
+        callbacks=lambda: tracing_callbacks(settings),
     )
 
 

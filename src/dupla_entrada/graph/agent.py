@@ -67,8 +67,10 @@ def run_config(
         callbacks
     ):  # e.g. the Langfuse handler: one trace per call, with the thread as the session
         config["callbacks"] = callbacks
+        config["run_name"] = "dupla-entrada"  # the name of the trace in Langfuse
         config["metadata"] = {
             "langfuse_session_id": thread_id,
             "langfuse_user_id": user_id,
+            "langfuse_tags": ["dupla-entrada"],
         }
     return config

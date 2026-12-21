@@ -38,7 +38,12 @@ def test_run_config_adds_callbacks_and_the_session_only_when_given():
     assert "callbacks" not in plain and "metadata" not in plain
     traced = run_config("t", "u", callbacks=["handler"])
     assert traced["callbacks"] == ["handler"]
-    assert traced["metadata"] == {"langfuse_session_id": "t", "langfuse_user_id": "u"}
+    assert traced["metadata"] == {
+        "langfuse_session_id": "t",
+        "langfuse_user_id": "u",
+        "langfuse_tags": ["dupla-entrada"],
+    }
+    assert traced["run_name"] == "dupla-entrada"
 
 
 def test_empty_keys_from_compose_do_not_turn_tracing_on():
@@ -49,3 +54,49 @@ def test_empty_keys_from_compose_do_not_turn_tracing_on():
         _env_file=None,
     )
     assert tracing_callbacks(config) == []
+
+
+def test_flush_and_check_are_harmless_without_keys():
+    from dupla_entrada.observability import check_tracing, flush_tracing
+
+    off = Config(database_url="postgresql://x", _env_file=None)
+
+    flush_tracing()  # no client was started: nothing to send, no error
+    assert check_tracing(off) is False
+
+
+async def test_the_api_gives_every_run_its_own_tracing_handlers():
+    """/ask must pass backend.callbacks() to the graph, once per run (a handler is never shared)."""
+    import httpx
+    from langchain_core.callbacks import BaseCallbackHandler
+    from test_api import make_backend
+
+    from dupla_entrada.api.main import create_app
+
+    class Recorder(BaseCallbackHandler):
+        def __init__(self) -> None:
+            self.chains: list[str] = []
+
+        def on_chain_start(self, serialized, inputs, **kwargs):
+            self.chains.append(kwargs.get("name") or "")
+
+    made: list[Recorder] = []
+
+    def callbacks() -> list:
+        made.append(Recorder())
+        return [made[-1]]
+
+    backend = make_backend()
+    backend.callbacks = callbacks
+    app = create_app(lambda: backend)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://t"
+        ) as client,
+    ):
+        for _ in range(2):
+            await client.post("/ask", json={"question": "lucro da Petrobras"})
+
+    assert len(made) == 2 and made[0] is not made[1]
+    assert all(r.chains for r in made)  # the graph really ran with that handler
