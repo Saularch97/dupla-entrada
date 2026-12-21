@@ -76,7 +76,7 @@ def after_verify(state: State) -> str:
 
 
 PER_TURN_DEFAULTS: dict = {
-    "company_texts": [], "fiscal_years": [], "refusal_reason": None, "entities": [], "unresolved": [], "plan": [],
+    "company_texts": [], "fiscal_years": [], "refusal_reason": None, "entities": [], "unresolved": [], "unresolved_notes": [], "plan": [],
     "plan_rejected": [], "sanity_warnings": [], "evidence": [], "evidence_ok": False, "draft": "", "final": False,
     "citations": [], "sources": [], "feedback": [], "synth_attempts": 0, "status": "answered", "answer": "",
 }  # fmt: skip

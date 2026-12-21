@@ -74,6 +74,7 @@ def resolve_node(resolver: Resolver) -> Callable[..., dict]:
         user = user_of(config)
         entities: list[dict] = []
         unresolved: list[str] = []
+        notes: list[str] = []
         for text in state.get("company_texts", []):
             saved = store.get(alias_namespace(user), alias_key(text)) if store else None
             if saved is not None:
@@ -91,6 +92,11 @@ def resolve_node(resolver: Resolver) -> Callable[..., dict]:
                 )
             elif isinstance(decision, NotFound):
                 unresolved.append(text)
+                if decision.matched:
+                    notes.append(
+                        f"“{text}” só correspondeu a {decision.matched.name}, uma empresa cancelada e sem "
+                        "demonstrações na base; se você procura outra empresa, informe o nome completo."
+                    )
             else:
                 options = options_of(decision)
                 code = ask_which(text, options)
@@ -102,7 +108,11 @@ def resolve_node(resolver: Resolver) -> Callable[..., dict]:
                         alias_key(text),
                         {"cvm_code": code, "name": name},
                     )
-        update: dict = {"entities": entities, "unresolved": unresolved}
+        update: dict = {
+            "entities": entities,
+            "unresolved": unresolved,
+            "unresolved_notes": notes,
+        }
         if not state.get("company_texts") and state.get("last_entities"):
             # a follow-up that names no company: keep talking about the previous one(s)
             update["entities"] = state["last_entities"]

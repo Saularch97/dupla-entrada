@@ -338,3 +338,54 @@ def test_banco_santander_asks_which_one_with_the_real_registry():
     assert 20532 in {
         c.cvm_code for c in decision.candidates
     }  # the one in the project's universe
+
+
+def _add_cancelled_company(conn, code, name, *, with_filing):
+    conn.execute(
+        "INSERT INTO company (cvm_code, cnpj, legal_name, status) VALUES (%s, NULL, %s, 'CANCELADA')",
+        (code, name),
+    )
+    conn.execute(
+        "INSERT INTO company_alias VALUES (%s, %s, 'legal_name')", (code, name)
+    )
+    if with_filing:
+        conn.execute(
+            "INSERT INTO dfp_document VALUES (%s, %s, '2019-12-31', 1, 'DFP', '2020-03-01', NULL)",
+            (code, code),
+        )
+    conn.commit()
+
+
+@pytest.mark.integration
+def test_a_name_that_only_matches_a_cancelled_company_without_filings_is_not_found(
+    conn,
+):
+    """The Tesla case: 'Tesla' is a word of a dead securitiser's old name; nothing can be answered about it."""
+    _add_cancelled_company(
+        conn, 19526, "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS", with_filing=False
+    )
+
+    decision = resolve(conn, "Tesla")
+
+    assert isinstance(decision, NotFound)
+    assert decision.matched is not None and decision.matched.cvm_code == 19526
+
+
+@pytest.mark.integration
+def test_a_cancelled_company_that_has_filings_still_resolves(conn):
+    """The refusal is for companies with nothing to say, not for every cancelled company."""
+    _add_cancelled_company(conn, 5555, "ANTIGA INDUSTRIA TEXTIL S.A.", with_filing=True)
+
+    decision = resolve(conn, "Antiga Industria Textil")
+
+    assert isinstance(decision, Resolved) and decision.candidate.cvm_code == 5555
+
+
+@pytest.mark.integration
+def test_a_cvm_code_is_never_turned_into_not_found(conn):
+    """Typing the code of a cancelled company is explicit: it resolves, and the data tools then say no data."""
+    _add_cancelled_company(
+        conn, 19526, "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS", with_filing=False
+    )
+
+    assert isinstance(resolve(conn, "19526"), Resolved)

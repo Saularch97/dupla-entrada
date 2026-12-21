@@ -74,7 +74,8 @@ class Ambiguous:
 
 @dataclass(frozen=True)
 class NotFound:
-    pass
+    # Set when the text matched a cancelled company with no filings at all: the reason for the refusal.
+    matched: Candidate | None = None
 
 
 Decision = Resolved | Ambiguous | NotFound
@@ -262,8 +263,29 @@ def candidates(
     return exact + fuzzy
 
 
+def _has_filings(conn: psycopg.Connection, cvm_code: int) -> bool:
+    row = conn.execute(
+        """SELECT EXISTS (SELECT 1 FROM dfp_document WHERE cvm_code = %(c)s)
+               OR EXISTS (SELECT 1 FROM ipe_document WHERE cvm_code = %(c)s)""",
+        {"c": cvm_code},
+    ).fetchone()
+    return bool(row and row[0])
+
+
 def resolve(conn: psycopg.Connection, text: str) -> Decision:
-    return decide(candidates(conn, text))
+    """`decide` plus one database check: a name that only matches a CANCELLED company with no filings
+    ("Tesla" ~ "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS") is not a company we can answer about, so it is
+    NotFound (the user most likely means another company), carrying the match to explain why."""
+    decision = decide(candidates(conn, text))
+    if isinstance(decision, Resolved):
+        found = decision.candidate
+        if (
+            not found.is_active
+            and found.via in ("alias", "trigram")
+            and not _has_filings(conn, found.cvm_code)
+        ):
+            return NotFound(matched=found)
+    return decision
 
 
 # ---------------------------------------------------------------------------

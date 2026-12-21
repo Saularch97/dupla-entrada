@@ -349,10 +349,14 @@ def refuse_node(source_line: "str | Callable[[], str]" = SOURCE):
             and not state.get("unresolved")
         ):
             reason = "outside_universe"
+        notes = state.get("unresolved_notes") or []
+        extra = (
+            "\n".join(notes) + "\n\n" if reason == "outside_universe" and notes else ""
+        )
         return {
             "status": "refused",
             "refusal_reason": reason,
-            "answer": f"{REFUSALS[reason]}\n\n{line_of(source_line)}",
+            "answer": f"{REFUSALS[reason]}\n\n{extra}{line_of(source_line)}",
         }
 
     return refuse

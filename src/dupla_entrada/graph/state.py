@@ -70,6 +70,9 @@ class State(TypedDict, total=False):
     refusal_reason: RefusalReason | None
     entities: list[dict]  # resolved companies: {"cvm_code", "name"}
     unresolved: list[str]  # company texts nobody matched
+    unresolved_notes: list[
+        str
+    ]  # why a text was refused when it matched a cancelled company with no filings
     plan: list[PlanItem]
     plan_rejected: list[
         dict

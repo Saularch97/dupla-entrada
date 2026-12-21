@@ -142,3 +142,27 @@ def test_real_database_resolver_finds_petrobras():
     except psycopg.OperationalError:
         pytest.skip("database is not up")
     assert isinstance(decision, Resolved) and decision.candidate.cvm_code == 9512
+
+
+def test_a_match_with_a_cancelled_company_is_refused_and_the_answer_names_it():
+    from dupla_entrada.graph.answer import refuse_node
+
+    dead = Candidate(
+        19526, "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS", 1.0, "trigram", False
+    )
+    graph = build_graph(
+        nodes={
+            "classify": lambda s: {"intent": "numeric", "company_texts": ["Tesla"]},
+            "resolve_company": resolve_node(
+                Resolver({"Tesla": NotFound(matched=dead)})
+            ),
+            "refuse": refuse_node(),  # the real node: the stub would hide the text
+        },
+        checkpointer=InMemorySaver(),
+    )
+
+    out = graph.invoke(INPUT, cfg("a"))
+
+    assert out["status"] == "refused" and out["refusal_reason"] == "outside_universe"
+    assert "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS" in out["answer"]
+    assert "cancelada" in out["answer"] and "Fonte: CVM" in out["answer"]
