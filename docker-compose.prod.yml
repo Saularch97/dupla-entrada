@@ -20,6 +20,7 @@ services:
       GENERATION_MODEL: ${GENERATION_MODEL:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}}
     ports:
       - "127.0.0.1:8000:8000"
 

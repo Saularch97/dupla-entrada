@@ -55,7 +55,7 @@ Measured on this repository's data, with the model `gpt-4.1-mini`. Dev sets may 
 
 - **The verifier checks numbers, not meaning.** A number quoted from a cited document passes if the digits are there, so a document can make a wrong figure look cited. Causal claims ("it fell because...") are guarded only by the prompt and a judge, never by the verifier.
 - **Coverage.** Statements: every company in the CVM DFP files (FY2024 and FY2025 loaded). Documents (RAG): a universe of 30 companies. Notes to the statements are out of the MVP. Banks and non-financials have different account plans, so some metrics do not apply to banks (the answer says so).
-- **Labels.** The labels of the E10, E9, mixed and judge sets were written by Claude, not by a human domain expert; one dev run each. The 30 values of the manual check of the golden set (card F1-13) have not been done.
+- **Labels.** The labels of the E10, E9, mixed and judge sets were written by Claude, not by a human domain expert; one dev run each. The 30 values of the golden set were checked by hand against the companies' published statements and CVM DFP files (card F1-13): all match.
 - **Not deployed.** There is a Docker image, a compose file and a CI workflow, but there is no public URL, and the CI workflow has never run on GitHub (it was simulated locally).
 - **Single process.** Rate limit, token budget and circuit breaker are in memory, per process.
 - **MCP surface has no verifier.** Through MCP a client gets the tools and writes its own text.
@@ -91,7 +91,7 @@ uv run pytest && uv run ruff check .
 docker build -t dupla-entrada . && docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
 ```
 
-Keys: `VOYAGE_API_KEY` (embeddings, reranker), and `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` with `GENERATION_PROVIDER` / `GENERATION_MODEL`. Langfuse tracing is optional (`LANGFUSE_*`). See `.env.example`.
+Keys: `VOYAGE_API_KEY` (embeddings, reranker), and `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` with `GENERATION_PROVIDER` / `GENERATION_MODEL`. Langfuse Cloud tracing is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` (no local Langfuse server is needed), then run `uv run python scripts/check_langfuse.py`. Traces contain the questions and passages and go to Langfuse's servers. See `.env.example`.
 
 ## Layout
 

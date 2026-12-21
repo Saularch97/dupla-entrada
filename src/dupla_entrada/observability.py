@@ -11,7 +11,8 @@ How it is wired (Langfuse SDK 5.x, checked against the installed package):
   * short-lived processes (the CLI, the API on shutdown) call `flush_tracing()`, or the last traces are lost.
 
 Privacy: a trace holds the prompts, which contain the user's question and the retrieved passages.
-Do not point it at a shared Langfuse you do not control.
+Langfuse Cloud receives those traces (US or EU region, set by the base URL): say so to the users of a public
+demo, or leave the keys out of the deployment.
 """
 
 from dupla_entrada.config import Config

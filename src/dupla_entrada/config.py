@@ -17,9 +17,10 @@ class Config(BaseSettings):
         None  # tracing is on only when both keys are set
     )
     langfuse_secret_key: SecretStr | None = None
-    # Langfuse's own UI hands out LANGFUSE_BASE_URL (the older name is LANGFUSE_HOST): accept both
+    # Langfuse Cloud. Its UI hands out LANGFUSE_BASE_URL (the older name is LANGFUSE_HOST): accept both.
+    # The default is the EU region; a US project needs https://us.cloud.langfuse.com.
     langfuse_host: str = Field(
-        default="http://localhost:3000",
+        default="https://cloud.langfuse.com",
         validation_alias=AliasChoices("langfuse_host", "langfuse_base_url"),
     )
     voyage_api_key: SecretStr | None = None
