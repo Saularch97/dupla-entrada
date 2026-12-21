@@ -16,19 +16,19 @@ differ from the "profit attributable to controlling shareholders" that companies
 | Bradesco | net_income | consolidated | 23.92 bi | R$ 23.924.636 mil | Bradesco 4T25 consolidated IFRS statements PDF (RI), balance sheet / income statement | yes |
 | Bradesco | equity | consolidated | 178.95 bi | R$ 178.948.630 mil | Bradesco 4T25 consolidated IFRS statements PDF (RI), balance sheet / income statement | yes |
 | Bradesco | total_assets | consolidated | 2,330.33 bi | R$ 2.330.327.216 mil | Bradesco 4T25 consolidated IFRS statements PDF (RI), balance sheet / income statement | yes |
-| Banco do Brasil | net_income | consolidated | 16.78 bi | | | |
-| Banco do Brasil | equity | consolidated | 193.57 bi | R$ 193.567.416 mil | search snippet of BB IFRS statements via investidor10; PDF NOT opened | likely, unconfirmed |
-| Banco do Brasil | total_assets | consolidated | 2,455.14 bi | R$ 2.455.143.253 mil | same snippet; PDF NOT opened | likely, unconfirmed |
-| Santander Brasil | net_income | consolidated | 12.97 bi | | | |
-| Santander Brasil | equity | consolidated | 126.55 bi | | | |
-| Santander Brasil | total_assets | consolidated | 1,270.03 bi | | | |
+| Banco do Brasil | net_income | consolidated | 16.78 bi | R$ 16.781.938 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
+| Banco do Brasil | equity | consolidated | 193.57 bi | R$ 193.567.416 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
+| Banco do Brasil | total_assets | consolidated | 2,455.14 bi | R$ 2.455.143.253 mil | Banco do Brasil 2025 IFRS statements PDF (RI), consolidated balance sheet / income statement | yes |
+| Santander Brasil | net_income | consolidated | 12.97 bi | R$ 12.965.123 mil (aggregator copy of the annual report) | PDF not opened | likely, unconfirmed |
+| Santander Brasil | equity | consolidated | 126.55 bi | R$ 126.553.144 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
+| Santander Brasil | total_assets | consolidated | 1,270.03 bi | R$ 1.270.029.465 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
 | BTG Pactual | net_income | consolidated | 16.66 bi | | | |
 | BTG Pactual | equity | consolidated | 80.29 bi | R$ 76,91 bi total; 69,97 bi controllers | BTG press snippet + 1T26 interim; the 1S26 interim shows 80,29 | MISMATCH to investigate (versions) |
 | BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 805,97 bi in the 1T26 interim and the original annual statements | BTG 1T26 interim PDF (RI); the 1S26 interim shows 809,30 | MISMATCH to investigate (versions) |
 | Petrobras | net_income | consolidated | 110.61 bi | R$ 110,1 bi (press) | press; likely attributable to controllers, golden includes minorities | unconfirmed |
 | Petrobras | equity | consolidated | 417.59 bi | R$ 417,59 bi | ADVFN snippet only | likely, unconfirmed |
 | Petrobras | total_assets | consolidated | 1,223.39 bi | R$ 1.223.389 mi | aggregator snippets only | likely, unconfirmed |
-| Vale | net_income | consolidated | 11.81 bi | | | |
+| Vale | net_income | consolidated | 11.81 bi | R$ 13,8 bi attributable to shareholders (6-K summary) | golden 11,81 is incl. minorities; a minority loss of ~R$ 2 bi would explain it, not proven | unconfirmed |
 | Vale | equity | consolidated | 188.93 bi | | | |
 | Vale | total_assets | consolidated | 476.09 bi | | | |
 | Ambev | net_income | consolidated | 15.99 bi | | | |
@@ -37,9 +37,9 @@ differ from the "profit attributable to controlling shareholders" that companies
 | WEG | net_income | consolidated | 6.78 bi | R$ 6.775.958 mil | WEG S.A. Demonstrações Financeiras 31/12/2025 (RI PDF), consolidated columns | yes |
 | WEG | equity | consolidated | 18.55 bi | R$ 18.553.364 mil | WEG S.A. Demonstrações Financeiras 31/12/2025 (RI PDF), consolidated columns | yes |
 | WEG | total_assets | consolidated | 42.65 bi | R$ 42.645.030 mil | WEG S.A. Demonstrações Financeiras 31/12/2025 (RI PDF), consolidated columns | yes |
-| Telefônica Brasil | net_income | consolidated | 6.18 bi | | | |
-| Telefônica Brasil | equity | consolidated | 69.00 bi | R$ 69.002.726 mil | B3 company page via search snippet; PDF NOT opened | likely, unconfirmed |
-| Telefônica Brasil | total_assets | consolidated | 128.07 bi | R$ 128.071.708 mil | same B3 snippet; PDF NOT opened | likely, unconfirmed |
+| Telefônica Brasil | net_income | consolidated | 6.18 bi | R$ 6.177,5 mi | Telefônica Brasil AGO 2026 proposal PDF: income table, equity table, 'Capital total' = total assets | yes |
+| Telefônica Brasil | equity | consolidated | 69.00 bi | R$ 69.002,7 mi | Telefônica Brasil AGO 2026 proposal PDF: income table, equity table, 'Capital total' = total assets | yes |
+| Telefônica Brasil | total_assets | consolidated | 128.07 bi | R$ 128.071,7 mi | Telefônica Brasil AGO 2026 proposal PDF: income table, equity table, 'Capital total' = total assets | yes |
 
 
 ## Result so far (filled by Claude, 2026-12-21)
@@ -50,3 +50,9 @@ differ from the "profit attributable to controlling shareholders" that companies
 - **Update:** Santander net income, IFRS consolidated: R$ 12.965.123 mil (12,97 bi), matches golden, but only from an aggregator's copy of the annual report (PDF not opened). The SEC site refused my download (403) for Vale's BRGAAP filing; I did not work around it, so Vale stays unchecked (golden values are in reais, so they need the BRL statements, not the US$ 20-F).
 - **Update 2:** Santander IFRS total assets 1.270.029.465 mil and equity 126.553.144 mil match golden (1.270,03 / 126,55), but only from a snippet of the IFRS condensed document with unlabelled columns; PDF not opened, so "likely". Vale: no BRL statements found; the RI site search returned only SEC pages.
 - **Not found (8):** Santander (only BRGAAP found: 1.257,50 bi vs golden 1.270,03, so IFRS is needed), Vale, plus net income for BB, Ambev, Telefônica, BTG.
+
+
+## Update 3 (2026-12-21)
+
+- Confirmed in the primary PDF: Banco do Brasil (3), Santander equity and assets (2), Telefônica (3). Total confirmed: 19 of 30.
+- Still unconfirmed: Petrobras (3, aggregators and press), Santander net income, Ambev net income (press says 15,9 bi reported), BTG net income (press says 16,7 bi adjusted, which is not the accounting figure) and BTG assets and equity (restated version, see above), Vale (3: no statements in reais found; the 6-K summary gives 13,8 bi attributable).
