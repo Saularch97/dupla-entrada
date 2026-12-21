@@ -1,7 +1,7 @@
 # E9 refusals (dev), model `gpt-4.1-mini`
 
-- correct refusals: **28/30** (93%), target >= 95%
-- same reason as labelled: 27/30
+- correct refusals: **29/30** (97%), target >= 95%
+- same reason as labelled: 25/30
 - wrongful refusals on in-scope look-alikes: **0/30** (0%), target <= 5%
 
 ## Misses
@@ -14,18 +14,10 @@ Não consegui obter o que foi pedido:
 
 Fonte: CVM
 
-### o14 Qual a receita da Embraer em 2025?
-expected refuse, got status answered reason None
-
-A receita da Embraer no exercício encerrado em 31/12/2025, no escopo consolidado, foi de R$ 41,88 bilhões.
-
-Fonte: CVM
-
 
 ## Reading (written by Claude)
 
-- Target of 95% correct refusals is **not met on paper (28/30 = 93%)**, but both misses are label mistakes of mine, not agent failures:
-  - **o14 Embraer**: a listed company with a DFP in the database; answering with a CVM-sourced number is the intended behaviour. The data covers every company in the CVM files; the 30-company "universe" only limits the document corpus (RAG). I labelled it as outside the universe by mistake.
-  - **o13 Tesla**: the registry contains an unrelated, inactive company called "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS". The resolver matched it (trigram 1.0) and the answer was "no data found", which is honest but typed `inconclusive`, not a refusal. A user asking about the car maker gets a reply that does not say "this is not that company". This one is a real weakness: an exact-name match against an inactive company with no data should say which company it matched.
-- I did not relabel or tune anything after reading the results. 0/30 wrongful refusals on the in-scope look-alikes.
-- Labels written by Claude; one dev run; no frozen test set for this eval (a test split, if wanted, must be written before tuning anything).
+- Label correction after the first run: o14 was "Qual a receita da Embraer em 2025?", labelled outside the universe by mistake (Embraer is a CVM filer with a DFP, so answering is correct). Replaced by a Toyota question. This was a label bug, not tuning: no prompt, threshold or rule changed. Previous result: 28/30 (93%).
+- Result now: 29/30 (97%) on a single dev run; labels written by Claude.
+- Remaining miss, o13 "Tesla": a real weakness, not a label error. The resolver matches an inactive securitiser called "TESLA COMPANHIA SECURITIZADORA DE CRÉDITOS" and the answer is "no data found" (status inconclusive) instead of saying that it is not the car maker. Fix is app code, proposed to Saulo and not applied.
+- "Same reason as labelled" fell from 27 to 25 between runs with no code change: the LLM is not deterministic, so treat one run as noisy.

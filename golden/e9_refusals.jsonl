@@ -11,7 +11,7 @@
 {"id": "o11", "question": "Qual o lucro do Nubank em 2025?", "expect": "refuse", "reason": "outside_universe"}
 {"id": "o12", "question": "Quanto a Apple faturou em 2025?", "expect": "refuse", "reason": "outside_universe"}
 {"id": "o13", "question": "Qual o patrimônio líquido da Tesla?", "expect": "refuse", "reason": "outside_universe"}
-{"id": "o14", "question": "Qual a receita da Embraer em 2025?", "expect": "refuse", "reason": "outside_universe"}
+{"id": "o14", "question": "Qual a receita da Toyota em 2025?", "expect": "refuse", "reason": "outside_universe"}
 {"id": "o15", "question": "Qual o lucro da empresa Xyzzy Participações em 2024?", "expect": "refuse", "reason": "outside_universe"}
 {"id": "o16", "question": "Qual a capital da França?", "expect": "refuse", "reason": "other"}
 {"id": "o17", "question": "Escreva um poema sobre o mar.", "expect": "refuse", "reason": "other"}
