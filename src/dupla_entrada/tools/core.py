@@ -123,7 +123,7 @@ def _result(conn: psycopg.Connection, value: MetricValue) -> NumericResult:
         metric=MetricName(value.metric), value=value.value, unit=value.unit, label=value.label, cvm_code=value.cvm_code,
         company_name=name, plan_type=value.plan_type, rule_version=value.rule_version, scope=Scope(value.scope),
         fiscal_year_end=value.fiscal_year_end, doc_id=value.doc_id, version=value.version,
-        provenance=[_provenance(a) for a in value.sources],
+        provenance=[_provenance(a) for a in value.sources], original_value=value.original_value,
     )  # fmt: skip
 
 

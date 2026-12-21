@@ -137,7 +137,14 @@ def _candidates(result: NumericResult, kind: str) -> list[Decimal]:
 
 def _matches(cited: CitedNumber, results: Sequence[NumericResult]) -> bool:
     for result in results:
-        for actual in _candidates(result, cited.kind):
+        pool = _candidates(result, cited.kind)
+        if (
+            result.original_value is not None
+        ):  # a restated value may be quoted next to its original
+            pool += _candidates(
+                result.model_copy(update={"value": result.original_value}), cited.kind
+            )
+        for actual in pool:
             target = actual if cited.negative else abs(actual)
             cited_value = -cited.value if cited.negative else cited.value
             if abs(cited_value - target) <= cited.tolerance:

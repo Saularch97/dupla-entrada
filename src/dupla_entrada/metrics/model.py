@@ -74,6 +74,9 @@ class MetricValue:
     fiscal_year_end: date
     sources: tuple[Account, ...]
     label: str = ""  # EPS: the share class (ON, PN...)
+    original_value: Decimal | None = (
+        None  # D-06: what the year's own DFP said, only when it differs (restated)
+    )
 
     @property
     def doc_id(self) -> int:

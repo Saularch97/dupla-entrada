@@ -40,7 +40,8 @@ Regras:
 4. Causalidade: apresente a variação (FATOS) e o contexto (EVIDÊNCIAS) separadamente. Só afirme que algo CAUSOU outra coisa se uma evidência disser isso explicitamente; senão escreva que os documentos consultados não explicam o motivo.
 5. Itens em INDISPONÍVEIS ou RECUSADOS devem ser mencionados com o motivo e a sugestão, sem inventar valores.
 6. Se os FATOS e as EVIDÊNCIAS não respondem à pergunta, devolva conclusive=false.
-7. Responda em português do Brasil, em até 6 frases, sem listas."""
+7. Responda em português do Brasil, em até 6 frases, sem listas.
+8. Se um FATO traz "REAPRESENTADO", escreva que o valor foi reapresentado pela companhia e cite o valor original exatamente como está nos FATOS."""
 
 
 # --- pure helpers -------------------------------------------------------------------
@@ -59,11 +60,22 @@ def br_date(iso: str) -> str:
     return "/".join(reversed(iso[:10].split("-")))
 
 
+def restated_note(result: dict) -> str:
+    """D-06: when a later DFP restated the value, say so and give the original, formatted like the value."""
+    if result.get("original_value") is None:
+        return ""
+    original = format_value(Decimal(result["original_value"]), result["unit"])
+    if original == format_value(Decimal(result["value"]), result["unit"]):
+        return ""  # the difference is below what the answer shows: mentioning it would only confuse
+    return f" | REAPRESENTADO: o valor original publicado era {original}"
+
+
 def fact_line(result: dict) -> str:
     value = format_value(Decimal(result["value"]), result["unit"])
     return (
         f"- {result['company_name']} | {label_of(result)} | exercício encerrado em {br_date(result['fiscal_year_end'])} | "
         f"escopo {SCOPES.get(result['scope'], result['scope'])} | valor: {value} | versão {result['version']}"
+        + restated_note(result)
     )
 
 

@@ -253,7 +253,7 @@ def add_doc(conn, doc_id, cvm_code, version, scope, rows, *, previous_factor=Non
                     name,
                     Decimal(value) * factor,
                     Decimal(value) * factor,
-                    YEAR_END,
+                    YEAR_END if order == "latest" else date(YEAR_END.year - 1, 12, 31),
                 ),
             )
     conn.commit()
@@ -380,6 +380,58 @@ def test_d06_falls_back_per_statement_and_never_mixes_lines_inside_one_statement
 
     assert (equity.value, equity.doc_id) == (Decimal(500), 10)
     assert (income.value, income.doc_id) == (Decimal(80), 20)
+
+
+@pytest.mark.integration
+def test_d06_flags_a_restated_value_with_the_original_and_not_an_unchanged_one(conn):
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+    add_next_year_doc(
+        conn,
+        20,
+        1,
+        {
+            (
+                "DRE",
+                "3.01",
+                "Receita de Venda de Bens e/ou Serviços",
+            ): "1000",  # unchanged
+            ("DRE", "3.11", "Lucro/Prejuízo Consolidado do Período"): "80",  # restated
+            ("DRE", "3.99", "Lucro por Ação"): "0",
+        },
+    )
+
+    income = calculate(conn, 1, "net_income", YEAR_END)
+    revenue = calculate(conn, 1, "revenue", YEAR_END)
+
+    assert (income.value, income.original_value) == (Decimal(80), Decimal(100))
+    assert (revenue.value, revenue.original_value) == (Decimal(1000), None)
+
+
+@pytest.mark.integration
+def test_d06_no_flag_when_the_value_comes_from_its_own_document(conn):
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+
+    assert calculate(conn, 1, "net_income", YEAR_END).original_value is None
+
+
+@pytest.mark.integration
+def test_d06_yoy_growth_compares_the_newest_value_of_both_years(conn):
+    """2025: own DFP says 100, the 2026 DFP restates it to 80. 2024 is 50 (PENÚLTIMO of the 2025 DFP).
+    Growth must use 80, not the superseded 100: (80 - 50) / 50 = 0.6."""
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN, previous_factor=Decimal("0.5"))
+    add_next_year_doc(
+        conn,
+        20,
+        1,
+        {
+            ("DRE", "3.11", "Lucro/Prejuízo Consolidado do Período"): "80",
+            ("DRE", "3.99", "Lucro por Ação"): "0",
+        },
+    )
+
+    growth = calculate(conn, 1, "yoy_growth", YEAR_END, base_metric="net_income")
+
+    assert growth.value == Decimal("0.6")
 
 
 @pytest.mark.integration

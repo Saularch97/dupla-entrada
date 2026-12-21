@@ -68,6 +68,10 @@ class NumericResult(BaseModel):
     doc_id: int
     version: int
     provenance: list[Provenance]
+    original_value: Decimal | None = Field(
+        default=None,
+        description="Set only when the value was restated: what the first DFP of that year said (D-06)",
+    )
     attribution: str = ATTRIBUTION
 
 

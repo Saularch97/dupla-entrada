@@ -303,3 +303,31 @@ def test_mixed_errors_are_not_called_a_refusal():
         {"intent": "numeric", "numeric_results": outcomes}
     )
     assert status == "inconclusive" and reason is None and "Não consegui obter" in text
+
+
+def test_fact_line_marks_a_restated_value_with_its_original():
+    from dupla_entrada.graph.answer import fact_line
+
+    base = {
+        "company_name": "BTG", "metric": "total_assets", "label": "", "fiscal_year_end": "2025-12-31",
+        "scope": "consolidated", "unit": "BRL", "value": "809300000000", "version": 2,
+    }  # fmt: skip
+
+    assert "REAPRESENTADO" not in fact_line(base)
+    line = fact_line({**base, "original_value": "805970000000"})
+    assert (
+        "REAPRESENTADO" in line
+        and "R$ 805,97 bilhões" in line
+        and "R$ 809,30 bilhões" in line
+    )
+
+
+def test_fact_line_ignores_a_restatement_invisible_at_the_displayed_precision():
+    from dupla_entrada.graph.answer import fact_line
+
+    base = {
+        "company_name": "X", "metric": "net_income", "label": "", "fiscal_year_end": "2024-12-31",
+        "scope": "consolidated", "unit": "BRL", "value": "-87205000", "version": 1,
+    }  # fmt: skip
+
+    assert "REAPRESENTADO" not in fact_line({**base, "original_value": "-87206000"})

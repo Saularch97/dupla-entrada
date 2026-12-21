@@ -22,10 +22,10 @@ differ from the "profit attributable to controlling shareholders" that companies
 | Santander Brasil | net_income | consolidated | 12.97 bi | R$ 12.965.123 mil (aggregator copy of the annual report) | PDF not opened | likely, unconfirmed |
 | Santander Brasil | equity | consolidated | 126.55 bi | R$ 126.553.144 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
 | Santander Brasil | total_assets | consolidated | 1,270.03 bi | R$ 1.270.029.465 mil | Santander 3T26 IFRS condensed statements PDF (RI), 31/12/2025 comparative column | yes |
-| BTG Pactual | net_income | consolidated | 16.66 bi | | | |
-| BTG Pactual | equity | consolidated | 80.29 bi | R$ 76,91 bi total; 69,97 bi controllers | BTG press snippet + 1T26 interim; the 1S26 interim shows 80,29 | MISMATCH to investigate (versions) |
-| BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 805,97 bi in the 1T26 interim and the original annual statements | BTG 1T26 interim PDF (RI); the 1S26 interim shows 809,30 | MISMATCH to investigate (versions) |
-| Petrobras | net_income | consolidated | 110.61 bi | R$ 110,1 bi (press) | press; likely attributable to controllers, golden includes minorities | unconfirmed |
+| BTG Pactual | net_income | consolidated | 16.66 bi | R$ 15.947 mi in the 4T25 release (original); 16.684,8 mi adjusted | BTG 4T25 results release PDF | UNEXPLAINED: golden 16,66 is neither; the restated v2 figure was not found in a document I could open |
+| BTG Pactual | equity | consolidated | 80.29 bi | R$ 80.293.552 mil (restated); originally 76.910 mi | same 1S26 IFRS PDF; the original is in the 4T25 release | yes (restated version, see D-06) |
+| BTG Pactual | total_assets | consolidated | 809.30 bi | R$ 809.301.519 mil (restated); originally 805.968.339 mil | BTG 1S26 IFRS interim PDF (RI), 31/12/2025 column; the 4T25 release shows the original 805.968 | yes (restated version, see D-06) |
+| Petrobras | net_income | consolidated | 110.61 bi | R$ 110,6 bi | Agência Brasil news article quoted by Diário do Planalto; PDF not opened | likely, unconfirmed |
 | Petrobras | equity | consolidated | 417.59 bi | R$ 417,59 bi | ADVFN snippet only | likely, unconfirmed |
 | Petrobras | total_assets | consolidated | 1,223.39 bi | R$ 1.223.389 mi | aggregator snippets only | likely, unconfirmed |
 | Vale | net_income | consolidated | 11.81 bi | R$ 13,8 bi attributable to shareholders (6-K summary) | golden 11,81 is incl. minorities; a minority loss of ~R$ 2 bi would explain it, not proven | unconfirmed |
@@ -56,3 +56,9 @@ differ from the "profit attributable to controlling shareholders" that companies
 
 - Confirmed in the primary PDF: Banco do Brasil (3), Santander equity and assets (2), Telefônica (3). Total confirmed: 19 of 30.
 - Still unconfirmed: Petrobras (3, aggregators and press), Santander net income, Ambev net income (press says 15,9 bi reported), BTG net income (press says 16,7 bi adjusted, which is not the accounting figure) and BTG assets and equity (restated version, see above), Vale (3: no statements in reais found; the 6-K summary gives 13,8 bi attributable).
+
+## Update 4 (2026-12-21)
+
+- BTG assets and equity: confirmed in the 1S26 IFRS PDF (809,30 bi and 80,29 bi in the 31/12/2025 column), so the golden values follow the restated version. Confirmed total: 21 of 30.
+- BTG net income needs attention: the 4T25 release (original version) says 15.947 mi, golden says 16,66 bi, and the adjusted figure is 16.684,8 mi. Version 2 of the DFP may have changed it; I could not open a document with the restated 2025 net income. Please check it in the CVM DFP of BTG (version 2, received 2026-03-24).
+- Sites that refused my requests (HTTP 403): SEC EDGAR, financialfilings.com, marketscreener. I did not work around them. Vale (3 values), Ambev net income and Santander net income have no primary document I could open.

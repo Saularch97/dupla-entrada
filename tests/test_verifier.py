@@ -225,3 +225,19 @@ def test_e8_one_hundred_mutants_are_all_rejected_and_correct_answers_raise_no_fa
     assert survivors == [], [(m.kind, m.text) for m in survivors[:5]]
     assert false_alarms == []
     assert {m.kind for m in mutants} == {"digit", "scale", "sign", "year", "invent"}
+
+
+def test_a_restated_value_may_be_quoted_with_its_original_and_nothing_else():
+    """D-06: 'reapresentado' answers cite both numbers; a third number is still rejected."""
+    restated = make(MetricName.TOTAL_ASSETS, "809300000000", "BRL").model_copy(
+        update={"original_value": Decimal(805970000000)}
+    )
+
+    both = "O ativo total foi de R$ 809,30 bilhões (reapresentado; o original era R$ 805,97 bilhões)."
+    wrong = "O ativo total foi de R$ 809,30 bilhões (reapresentado; o original era R$ 800,00 bilhões)."
+
+    assert verify(both, [restated]).ok
+    assert not verify(wrong, [restated]).ok
+    assert not verify(
+        "O original era R$ 805,97 bilhões.", [RESULTS["equity"]]
+    ).ok  # no original on this result

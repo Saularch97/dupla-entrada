@@ -22,6 +22,7 @@ from dupla_entrada.metrics.definitions import (
 from dupla_entrada.metrics.model import (
     Account,
     CompanyNotFound,
+    MetricError,
     MetricNotApplicable,
     MetricValue,
     PeriodNotFound,
@@ -71,8 +72,9 @@ def resolve_scope(
     rows = conn.execute(
         """SELECT DISTINCT a.scope FROM v_current_dfp_document d
            JOIN dfp_account a ON (a.cvm_code, a.ref_date, a.version) = (d.cvm_code, d.ref_date, d.version)
-           WHERE d.cvm_code = %s AND d.ref_date = %s""",
-        (cvm_code, ref_date),
+           WHERE d.cvm_code = %s AND a.fiscal_year_end = %s
+             AND ((d.ref_date = %s AND a.period_order = %s) OR (d.ref_date > %s AND a.period_order = %s))""",
+        (cvm_code, ref_date, ref_date, LATEST, ref_date, PREVIOUS),
     ).fetchall()
     available = {row[0] for row in rows}
     if scope is not None:
@@ -149,6 +151,47 @@ def load_newest_accounts(
 # ---------------------------------------------------------------------------
 
 
+def previous_fiscal_year_end(
+    conn: psycopg.Connection, cvm_code: int, scope: str, fiscal_year_end: date
+) -> date:
+    """The fiscal year just before `fiscal_year_end` that the current documents hold (any column)."""
+    row = conn.execute(
+        """SELECT max(a.fiscal_year_end)
+           FROM v_current_dfp_document d
+           JOIN dfp_account a ON (a.cvm_code, a.ref_date, a.version) = (d.cvm_code, d.ref_date, d.version)
+           WHERE d.cvm_code = %s AND a.scope = %s AND a.fiscal_year_end < %s""",
+        (cvm_code, scope, fiscal_year_end),
+    ).fetchone()
+    if row is None or row[0] is None:
+        raise PeriodNotFound(f"no fiscal year before {fiscal_year_end} for {cvm_code}")
+    return row[0]
+
+
+def _values_by_label(selected: tuple[Account, ...], combine: str) -> dict[str, Decimal]:
+    if combine == "sum":
+        return {"": sum((a.value for a in selected), Decimal(0))}
+    return {a.account_name: a.value for a in selected}
+
+
+def _original_values(
+    conn: psycopg.Connection,
+    cvm_code: int,
+    ref_date: date,
+    scope: str,
+    definition: MetricDef,
+) -> dict[str, Decimal]:
+    """The same metric as first read from the year's own document (ÚLTIMO column), or {} if it cannot be read."""
+    accounts = load_accounts(
+        conn, cvm_code, ref_date, scope, definition.statement, LATEST
+    )
+    try:
+        return _values_by_label(
+            tuple(definition.selector(accounts)), definition.combine
+        )
+    except MetricError:
+        return {}
+
+
 def _definition(metric: str, plan_type: str) -> MetricDef:
     if (metric, plan_type) in DEFINITIONS:
         return DEFINITIONS[metric, plan_type]
@@ -186,16 +229,35 @@ def _basic(
         "rule_version": definition.rule_version, "scope": used_scope,
         "fiscal_year_end": selected[0].fiscal_year_end,
     }  # fmt: skip
+    # D-06 flag: the value came from a later DFP; keep what the year's own DFP said when it differs.
+    originals = (
+        _original_values(conn, cvm_code, ref_date, used_scope, definition)
+        if period == LATEST and selected[0].ref_date != ref_date
+        else {}
+    )
+
+    def original_of(label: str, value: Decimal) -> Decimal | None:
+        before = originals.get(label)
+        return before if before is not None and before != value else None
+
     if definition.combine == "sum":
+        total = sum((a.value for a in selected), Decimal(0))
         return [
             MetricValue(
-                value=sum((a.value for a in selected), Decimal(0)),
+                value=total,
                 sources=selected,
+                original_value=original_of("", total),
                 **common,
             )
         ]
     return [
-        MetricValue(value=a.value, sources=(a,), label=a.account_name, **common)
+        MetricValue(
+            value=a.value,
+            sources=(a,),
+            label=a.account_name,
+            original_value=original_of(a.account_name, a.value),
+            **common,
+        )
         for a in selected
     ]
 
@@ -250,7 +312,10 @@ def _derived(
         ):
             raise UnknownMetric("yoy_growth needs base_metric, a basic monetary metric")
         now = _basic(conn, cvm_code, base_metric, ref_date, scope, LATEST)[0]
-        before = _basic(conn, cvm_code, base_metric, ref_date, now.scope, PREVIOUS)[0]
+        before_end = previous_fiscal_year_end(
+            conn, cvm_code, now.scope, now.fiscal_year_end
+        )
+        before = _basic(conn, cvm_code, base_metric, before_end, now.scope, LATEST)[0]
         value, sources, unit = (
             growth(now.value, before.value),
             now.sources + before.sources,
