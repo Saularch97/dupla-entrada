@@ -9,7 +9,7 @@ Every other key has exactly one writer per step: last value wins.
 
 from typing import Annotated, Literal, TypedDict
 
-Intent = Literal["numeric", "textual", "mixed", "out_of_scope"]
+Intent = Literal["numeric", "textual", "mixed", "out_of_scope", "company_list"]
 RefusalReason = Literal[
     "investment_advice",  # "devo comprar?", "vale a pena?"
     "quote",  # prices and quotes (the system has no market data)

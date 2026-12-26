@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-LABELS = ("numeric", "textual", "mixed", "out_of_scope")
+LABELS = ("numeric", "textual", "mixed", "out_of_scope", "company_list")
 
 
 def confusion(pairs: list[tuple[str, str]]) -> dict[tuple[str, str], int]:

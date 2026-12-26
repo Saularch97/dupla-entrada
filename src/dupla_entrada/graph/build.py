@@ -4,6 +4,7 @@ Later cards replace one node at a time through `nodes={...}`, so the topology st
 the first day and a real node can never change the wiring by accident.
 
     classify -(out_of_scope)-> refuse
+             -(company_list)-> coverage
              -> resolve_company -> route -> numeric   plan_metrics -> [Send get_metric] -> sanity_check -+
                                          -> textual   textual_branch (a subgraph, F3-05) -------------+
                                                                                                         v
@@ -31,14 +32,24 @@ from dupla_entrada.graph.state import (
 )
 
 VerifyFn = Callable[[State], Verdict]
-INTENTS: tuple[Intent, ...] = ("numeric", "textual", "mixed", "out_of_scope")
+INTENTS: tuple[Intent, ...] = (
+    "numeric",
+    "textual",
+    "mixed",
+    "out_of_scope",
+    "company_list",
+)
 
 
 # --- routers: pure functions of the state, no writes ------------------------------
 
 
 def after_classify(state: State) -> str:
-    return "refuse" if state["intent"] == "out_of_scope" else "resolve_company"
+    if state["intent"] == "out_of_scope":
+        return "refuse"
+    if state["intent"] == "company_list":
+        return "coverage"
+    return "resolve_company"
 
 
 def after_resolve(state: State) -> str:
@@ -139,6 +150,10 @@ def stub_respond(state: State) -> dict:
     return {"status": "answered", "answer": f"{state['draft']}\n\nFonte: CVM"}
 
 
+def stub_coverage(state: State) -> dict:
+    return {"status": "answered", "answer": "STUB company list\n\nFonte: CVM"}
+
+
 STUBS: dict[str, Callable[..., dict]] = {
     "resolve_company": stub_resolve_company,
     "plan_metrics": stub_plan_metrics,
@@ -148,6 +163,7 @@ STUBS: dict[str, Callable[..., dict]] = {
     "synthesize": stub_synthesize,
     "respond": stub_respond,
     "refuse": stub_refuse,
+    "coverage": stub_coverage,
 }
 
 
@@ -196,10 +212,13 @@ def build_graph(
     g.add_node("verify", (nodes or {}).get("verify", verify_stub))
     g.add_node("respond", impl["respond"])
     g.add_node("refuse", impl["refuse"])
+    g.add_node("coverage", impl["coverage"])
 
     g.add_edge(START, "start_turn")
     g.add_edge("start_turn", "classify")
-    g.add_conditional_edges("classify", after_classify, ["resolve_company", "refuse"])
+    g.add_conditional_edges(
+        "classify", after_classify, ["resolve_company", "refuse", "coverage"]
+    )
     g.add_conditional_edges("resolve_company", after_resolve, ["route", "refuse"])
     g.add_conditional_edges("route", route, ["plan_metrics", "textual_branch"])
     g.add_conditional_edges("plan_metrics", fan_out, ["get_metric"])
@@ -212,6 +231,7 @@ def build_graph(
     g.add_conditional_edges("verify", after_verify, ["synthesize", "respond"])
     g.add_edge("respond", END)
     g.add_edge("refuse", END)
+    g.add_edge("coverage", END)
     return g.compile(checkpointer=checkpointer, store=store)
 
 
