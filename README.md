@@ -4,6 +4,7 @@
 
 **Ask about Brazilian listed companies in Portuguese. Numbers come from SQL, context comes from documents, and a verifier rejects any figure it cannot trace.**
 
+[![CI](https://github.com/Saularch97/dupla-entrada/actions/workflows/ci.yml/badge.svg)](https://github.com/Saularch97/dupla-entrada/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![Python](https://img.shields.io/badge/Python_3.13-3776AB?logo=python&logoColor=white)
