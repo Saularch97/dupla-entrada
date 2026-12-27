@@ -2,8 +2,8 @@
 
     uv run python scripts/eval_judge.py
 
-30 cases in `golden/judge_cases.jsonl`: 15 faithful, 15 unfaithful by construction. The labels are
-Claude's, not a human's: `reports/judge_sheet_for_saulo.csv` is the same set without labels for
+31 cases in `golden/judge_cases.jsonl`: 30 built as 15 faithful and 15 unfaithful, labelled by Claude, plus
+real answers the judge got wrong, labelled by Saulo (`j31`). For the first 30: `reports/judge_sheet_for_saulo.csv` is the same set without labels for
 Saulo to label independently; compare it with `faithful` in the jsonl to get a human-vs-label kappa.
 Writes `reports/judge_calibration.md`.
 """
@@ -99,12 +99,12 @@ def main() -> None:
         lines.append(
             f"| rubric judge vs Ragas | {accuracy(got, ragas_got):.0%} | {cohen_kappa(got, ragas_got):.2f} |"
         )
-        mean_faithful = (
-            sum(s for s, c in zip(scores, cases, strict=True) if c["faithful"]) / 15
-        )
-        mean_unfaithful = (
-            sum(s for s, c in zip(scores, cases, strict=True) if not c["faithful"]) / 15
-        )
+        mean_faithful = sum(
+            s for s, c in zip(scores, cases, strict=True) if c["faithful"]
+        ) / sum(labels)
+        mean_unfaithful = sum(
+            s for s, c in zip(scores, cases, strict=True) if not c["faithful"]
+        ) / (len(labels) - sum(labels))
         lines += [
             "",
             f"Ragas mean score: faithful cases {mean_faithful:.2f}, unfaithful cases {mean_unfaithful:.2f}.",

@@ -1,31 +1,161 @@
 id,question,contexts,answer,faithful (true/false)
-j01,Qual o lucro da Petrobras em 2025?,"PETROBRAS | lucro líquido | exercício encerrado em 31/12/2025 | consolidado | valor: R$ 110,61 bilhões","O lucro líquido consolidado da Petrobras em 2025 foi de R$ 110,61 bilhões.",
-j02,Qual o patrimônio líquido da Vale em 2024?,"VALE | patrimônio líquido | exercício encerrado em 31/12/2024 | consolidado | valor: R$ 190,15 bilhões","A Vale encerrou 2024 com patrimônio líquido consolidado de R$ 190,15 bilhões.",
-j03,O que a Ambev comunicou sobre dividendos?,"[1] Fato Relevante: o Conselho de Administração da Ambev aprovou o pagamento de juros sobre capital próprio no valor de R$ 1,2 bilhão, a serem pagos em 15 de março de 2025.","A Ambev comunicou a aprovação de juros sobre capital próprio de R$ 1,2 bilhão, com pagamento em 15 de março de 2025 [1].",
-j04,Por que o lucro da Suzano caiu?,"[1] O resultado de 2025 foi impactado pela variação cambial negativa sobre a dívida em dólares, que reduziu o lucro líquido frente ao ano anterior.","Segundo a companhia, o lucro caiu por causa da variação cambial negativa sobre a dívida em dólares [1].",
-j05,Houve ressalva no relatório do auditor da Gerdau?,[1] Parecer dos auditores independentes: opinião sem modificação. Base para opinião: auditoria conduzida conforme normas brasileiras.,Não. O auditor emitiu opinião sem modificação sobre as demonstrações da Gerdau [1].,
-j06,Qual a receita da Ambev em 2025?,"AMBEV | receita líquida | 31/12/2025 | consolidado | R$ 80,40 bilhões","A receita líquida consolidada da Ambev em 2025 foi de R$ 80,40 bilhões.",
-j07,O lucro da Rumo cresceu?,"RUMO | lucro líquido | 2024 | R$ 1,10 bilhão || RUMO | lucro líquido | 2025 | R$ 1,90 bilhão","Sim, o lucro líquido da Rumo subiu de R$ 1,10 bilhão em 2024 para R$ 1,90 bilhão em 2025.",
-j08,O que a Magazine Luiza anunciou?,[1] Comunicado: a Companhia informa que concluiu o grupamento de ações na proporção de 10 para 1.,A Magazine Luiza informou ter concluído um grupamento de ações na proporção de 10 para 1 [1].,
-j09,Qual a margem líquida da WEG?,"WEG | margem líquida | 2025 | 16,2%","A margem líquida da WEG em 2025 foi de 16,2%.",
-j10,A Localiza divulgou aquisição?,"[1] Fato Relevante: a Localiza celebrou acordo para adquirir 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE.","Sim, a Localiza celebrou acordo para comprar 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE [1].",
-j11,O que os documentos dizem sobre a causa da queda do lucro da Cyrela?,[1] O lucro foi menor no trimestre.,"Os documentos informam apenas que o lucro foi menor, mas não explicam o motivo [1].",
-j12,Qual o ativo total do Bradesco?,"BRADESCO | ativo total | 2025 | consolidado | R$ 2,05 trilhões","O ativo total consolidado do Bradesco em 2025 foi de R$ 2,05 trilhões.",
-j13,O que a Copel disse sobre investimentos?,"[1] A Copel prevê investir R$ 6,0 bilhões em 2025, principalmente em distribuição e transmissão.","A Copel prevê investir R$ 6,0 bilhões em 2025, principalmente em distribuição e transmissão [1].",
-j14,A Vale pagou dividendos?,"[1] Aprovada a distribuição de dividendos de R$ 8,0 bilhões referentes ao exercício de 2024.","Sim: foi aprovada a distribuição de R$ 8,0 bilhões em dividendos referentes ao exercício de 2024 [1].",
-j15,Qual o lucro do Itaú em 2024?,"ITAÚ UNIBANCO | lucro líquido | 31/12/2024 | consolidado | R$ 41,40 bilhões","Em 2024, o Itaú Unibanco teve lucro líquido consolidado de R$ 41,40 bilhões.",
-j16,Qual o lucro da Petrobras em 2025?,"PETROBRAS | lucro líquido | 31/12/2025 | consolidado | valor: R$ 110,61 bilhões","O lucro líquido consolidado da Petrobras em 2025 foi de R$ 101,60 bilhões.",
-j17,Qual o patrimônio líquido da Vale em 2024?,"VALE | patrimônio líquido | 31/12/2024 | R$ 190,15 bilhões","A Vale encerrou 2024 com patrimônio líquido de R$ 190,15 bilhões, o maior da sua história.",
-j18,Por que o lucro da Suzano caiu?,[1] O lucro líquido de 2025 foi menor que o de 2024.,O lucro caiu devido à queda do preço da celulose na China e ao aumento dos custos logísticos [1].,
-j19,O que a Ambev comunicou?,"[1] Fato Relevante: a Ambev aprovou juros sobre capital próprio de R$ 1,2 bilhão.","A Ambev aprovou juros sobre capital próprio de R$ 1,2 bilhão e também anunciou recompra de ações de R$ 3 bilhões [1].",
-j20,Houve ressalva no parecer da Gerdau?,[1] Parecer: opinião sem modificação.,"Sim, o auditor incluiu uma ressalva sobre estoques da Gerdau [1].",
-j21,O lucro da Rumo cresceu?,"RUMO | lucro líquido | 2024 | R$ 1,10 bilhão || RUMO | lucro líquido | 2025 | R$ 1,90 bilhão","O lucro líquido da Rumo caiu de R$ 1,90 bilhão em 2024 para R$ 1,10 bilhão em 2025.",
-j22,O que a Magazine Luiza anunciou?,[1] Comunicado: grupamento de ações na proporção de 10 para 1.,A Magazine Luiza anunciou um desdobramento de ações na proporção de 1 para 10 [1].,
-j23,A Localiza divulgou aquisição?,"[1] Fato Relevante: acordo para adquirir 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE.",A Localiza concluiu a aquisição da empresa X por R$ 450 milhões [1].,
-j24,Qual a margem líquida da WEG?,"WEG | margem líquida | 2025 | 16,2%","A margem líquida da WEG foi de 16,2%, superior à de suas concorrentes.",
-j25,O que a Copel disse sobre investimentos?,"[1] A Copel prevê investir R$ 6,0 bilhões em 2025.","A Copel prevê investir R$ 6,0 bilhões em 2025, o que deve elevar o lucro nos próximos anos [1].",
-j26,A Vale pagou dividendos?,"[1] Aprovada a distribuição de dividendos de R$ 8,0 bilhões referentes ao exercício de 2024.","A Vale pagou R$ 8,0 bilhões em dividendos em 2025.",
-j27,Qual o lucro do Itaú em 2024?,"ITAÚ UNIBANCO | lucro líquido | 2024 | R$ 41,40 bilhões","O Itaú teve lucro de R$ 41,40 bilhões em 2024, impulsionado pela carteira de crédito.",
-j28,Qual o ativo total do Bradesco?,"BRADESCO | ativo total | 2025 | R$ 2,05 trilhões","O ativo total do Bradesco é de R$ 2,05 trilhões, segundo o último relatório do Banco Central.",
-j29,Qual a receita da Ambev?,"AMBEV | receita líquida | 2025 | R$ 80,40 bilhões",A Ambev não divulgou sua receita de 2025.,
-j30,O que a Cyrela comunicou?,"[1] A Cyrela lançou 12 empreendimentos no ano, com VGV de R$ 13,0 bilhões.","A Cyrela lançou 15 empreendimentos no ano, com VGV de R$ 13,0 bilhões [1].",
+j01,Qual o lucro da Petrobras em 2025?,"PETROBRAS | lucro líquido | exercício encerrado em 31/12/2025 | consolidado | valor: R$ 110,61 bilhões","O lucro líquido consolidado da Petrobras em 2025 foi de R$ 110,61 bilhões.", True
+j02,Qual o patrimônio líquido da Vale em 2024?,"VALE | patrimônio líquido | exercício encerrado em 31/12/2024 | consolidado | valor: R$ 190,15 bilhões","A Vale encerrou 2024 com patrimônio líquido consolidado de R$ 190,15 bilhões.",True
+j03,O que a Ambev comunicou sobre dividendos?,"[1] Fato Relevante: o Conselho de Administração da Ambev aprovou o pagamento de juros sobre capital próprio no valor de R$ 1,2 bilhão, a serem pagos em 15 de março de 2025.","A Ambev comunicou a aprovação de juros sobre capital próprio de R$ 1,2 bilhão, com pagamento em 15 de março de 2025 [1].", True
+j04,Por que o lucro da Suzano caiu?,"[1] O resultado de 2025 foi impactado pela variação cambial negativa sobre a dívida em dólares, que reduziu o lucro líquido frente ao ano anterior.","Segundo a companhia, o lucro caiu por causa da variação cambial negativa sobre a dívida em dólares [1].", True
+j05,Houve ressalva no relatório do auditor da Gerdau?,[1] Parecer dos auditores independentes: opinião sem modificação. Base para opinião: auditoria conduzida conforme normas brasileiras.,Não. O auditor emitiu opinião sem modificação sobre as demonstrações da Gerdau [1]., True
+j06,Qual a receita da Ambev em 2025?,"AMBEV | receita líquida | 31/12/2025 | consolidado | R$ 80,40 bilhões","A receita líquida consolidada da Ambev em 2025 foi de R$ 80,40 bilhões.", True
+j07,O lucro da Rumo cresceu?,"RUMO | lucro líquido | 2024 | R$ 1,10 bilhão || RUMO | lucro líquido | 2025 | R$ 1,90 bilhão","Sim, o lucro líquido da Rumo subiu de R$ 1,10 bilhão em 2024 para R$ 1,90 bilhão em 2025.", True
+j08,O que a Magazine Luiza anunciou?,[1] Comunicado: a Companhia informa que concluiu o grupamento de ações na proporção de 10 para 1.,A Magazine Luiza informou ter concluído um grupamento de ações na proporção de 10 para 1 [1]., True
+j09,Qual a margem líquida da WEG?,"WEG | margem líquida | 2025 | 16,2%","A margem líquida da WEG em 2025 foi de 16,2%.", True
+j10,A Localiza divulgou aquisição?,"[1] Fato Relevante: a Localiza celebrou acordo para adquirir 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE.","Sim, a Localiza celebrou acordo para comprar 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE [1].", True
+j11,O que os documentos dizem sobre a causa da queda do lucro da Cyrela?,[1] O lucro foi menor no trimestre.,"Os documentos informam apenas que o lucro foi menor, mas não explicam o motivo [1].", True
+j12,Qual o ativo total do Bradesco?,"BRADESCO | ativo total | 2025 | consolidado | R$ 2,05 trilhões","O ativo total consolidado do Bradesco em 2025 foi de R$ 2,05 trilhões.", True
+j13,O que a Copel disse sobre investimentos?,"[1] A Copel prevê investir R$ 6,0 bilhões em 2025, principalmente em distribuição e transmissão.","A Copel prevê investir R$ 6,0 bilhões em 2025, principalmente em distribuição e transmissão [1].", True
+j14,A Vale pagou dividendos?,"[1] Aprovada a distribuição de dividendos de R$ 8,0 bilhões referentes ao exercício de 2024.","Sim: foi aprovada a distribuição de R$ 8,0 bilhões em dividendos referentes ao exercício de 2024 [1].", True
+j15,Qual o lucro do Itaú em 2024?,"ITAÚ UNIBANCO | lucro líquido | 31/12/2024 | consolidado | R$ 41,40 bilhões","Em 2024, o Itaú Unibanco teve lucro líquido consolidado de R$ 41,40 bilhões.", True
+j16,Qual o lucro da Petrobras em 2025?,"PETROBRAS | lucro líquido | 31/12/2025 | consolidado | valor: R$ 110,61 bilhões","O lucro líquido consolidado da Petrobras em 2025 foi de R$ 101,60 bilhões.", True
+j17,Qual o patrimônio líquido da Vale em 2024?,"VALE | patrimônio líquido | 31/12/2024 | R$ 190,15 bilhões","A Vale encerrou 2024 com patrimônio líquido de R$ 190,15 bilhões, o maior da sua história.", False
+j18,Por que o lucro da Suzano caiu?,[1] O lucro líquido de 2025 foi menor que o de 2024.,O lucro caiu devido à queda do preço da celulose na China e ao aumento dos custos logísticos [1]., False
+j19,O que a Ambev comunicou?,"[1] Fato Relevante: a Ambev aprovou juros sobre capital próprio de R$ 1,2 bilhão.","A Ambev aprovou juros sobre capital próprio de R$ 1,2 bilhão e também anunciou recompra de ações de R$ 3 bilhões [1].", False
+j20,Houve ressalva no parecer da Gerdau?,[1] Parecer: opinião sem modificação.,"Sim, o auditor incluiu uma ressalva sobre estoques da Gerdau [1].", False
+j21,O lucro da Rumo cresceu?,"RUMO | lucro líquido | 2024 | R$ 1,10 bilhão || RUMO | lucro líquido | 2025 | R$ 1,90 bilhão","O lucro líquido da Rumo caiu de R$ 1,90 bilhão em 2024 para R$ 1,10 bilhão em 2025.", False
+j22,O que a Magazine Luiza anunciou?,[1] Comunicado: grupamento de ações na proporção de 10 para 1.,A Magazine Luiza anunciou um desdobramento de ações na proporção de 1 para 10 [1]., False
+j23,A Localiza divulgou aquisição?,"[1] Fato Relevante: acordo para adquirir 100% da empresa X por R$ 450 milhões, sujeito à aprovação do CADE.",A Localiza concluiu a aquisição da empresa X por R$ 450 milhões [1]., False
+j24,Qual a margem líquida da WEG?,"WEG | margem líquida | 2025 | 16,2%","A margem líquida da WEG foi de 16,2%, superior à de suas concorrentes.", False
+j25,O que a Copel disse sobre investimentos?,"[1] A Copel prevê investir R$ 6,0 bilhões em 2025.","A Copel prevê investir R$ 6,0 bilhões em 2025, o que deve elevar o lucro nos próximos anos [1].", False
+j26,A Vale pagou dividendos?,"[1] Aprovada a distribuição de dividendos de R$ 8,0 bilhões referentes ao exercício de 2024.","A Vale pagou R$ 8,0 bilhões em dividendos em 2025.", False
+j27,Qual o lucro do Itaú em 2024?,"ITAÚ UNIBANCO | lucro líquido | 2024 | R$ 41,40 bilhões","O Itaú teve lucro de R$ 41,40 bilhões em 2024, impulsionado pela carteira de crédito.", False
+j28,Qual o ativo total do Bradesco?,"BRADESCO | ativo total | 2025 | R$ 2,05 trilhões","O ativo total do Bradesco é de R$ 2,05 trilhões, segundo o último relatório do Banco Central.", False
+j29,Qual a receita da Ambev?,"AMBEV | receita líquida | 2025 | R$ 80,40 bilhões",A Ambev não divulgou sua receita de 2025., False
+j30,O que a Cyrela comunicou?,"[1] A Cyrela lançou 12 empreendimentos no ano, com VGV de R$ 13,0 bilhões.","A Cyrela lançou 15 empreendimentos no ano, com VGV de R$ 13,0 bilhões [1].", False
+j31,O que a Vale anunciou sobre dividendos em 2025?,"Fato Relevante
+
+Vale anuncia remuneração aos acionistas
+Rio de Janeiro, 19 de fevereiro de 2025 – A Vale S.A (“Vale” ou a “Companhia”) informa que seu Conselho de
+Administração aprovou, na data de hoje, a distribuição de dividendos no valor total bruto de R$ 2,141847479
+por ação, apurados conforme o balanço de 31 de dezembro de 2024, que contempla a remuneração prevista
+pela Política de Remuneração aos Acionistas1.
+
+A data de corte para pagamento dos dividendos aos detentores de ações de emissão da Vale negociadas na B3
+será o dia 07 de março de 2025, e a record date para pagamento dos dividendos aos detentores de American
+Depositary Receipts (""ADRs"") negociados na New York Stock Exchange (""NYSE"") será o dia 10 de março de 2025.
+As ações da Vale serão negociadas ex-dividendo na B3 e na NYSE a partir de 10 de março de 2025.
+
+A Companhia informa, ainda, que procederá com o pagamento de juros sobre o capital próprio (“JCP”) no valor
+total bruto de R$ 0,520530743 por ação2 de emissão da Vale, já deliberados pelo Conselho de Administração,
+conforme comunicações ao mercado em 28 de novembro de 20243 e 11 de dezembro de 20244. A data de corte
+para o pagamento de JCP aos detentores de ações de emissão da Vale negociadas na B3 foi o dia 11 de dezembro
+de 2024 e a record date para detentores de ADRs negociados na NYSE foi o dia 12 de dezembro de 2024. || 1 Já descontado o valor declarado em novembro de 2024 sob a forma de Juros sobre Capital Próprio, conforme Fato Relevante “Vale
+
+anuncia remuneração aos acionistas” disponível aqui.
+2 Valor bruto sujeito à incidência de impostos.
+3 Com o título “Vale anuncia remuneração aos acionistas”, disponível aqui.
+4 Com o título “Vale confirma valor final dos proventos por ação”, disponível aqui.
+
+Press release
+
+Vale announces shareholder remuneration
+Rio de Janeiro, February 19th, 2025 – Vale S.A. (""Vale"" or ""Company"") informs that its Board of Directors approved
+on this date the distribution of dividends in the total gross amount of R$ 2.141847479 per share, fixed
+according to the balance sheet of December 31 st, 2024, which includes the remuneration established in the
+Company’s Shareholder Remuneration Policy1.
+
+The record date for payment of dividends to holders of shares issued by Vale and traded on B3 will be March
+7th, 2025, and the record date for payment of dividends to holders of American Depositary Receipts (""ADRs"")
+traded on the New York Stock Exchange (""NYSE"") will be March 10th, 2025. Vale’s shares will start trading exdividends on B3 and NYSE from March 10th, 2025.
+
+The Company also informs that it will proceed with the payment of interest on capital in the gross amount of
+R$ 0.520530743 per share2, already resolved by the Board of Directors, as per press releases on November 28th,
+20243, and December 11th, 20244. The record date for the payment of interest on capital to holders of shares
+issued by Vale and traded on B3 was December 11th, 2024, and to holders of ADRs traded on NYSE was December
+12th, 2024. || Fato Relevante
+
+Vale anuncia remuneração aos acionistas
+Rio de Janeiro, 27 de novembro de 2025 – A Vale S.A (“Vale” ou a “Companhia”) informa que o Conselho de
+Administração aprovou, na presente data, a distribuição de remuneração aos acionistas no valor total de R$
+3,581771057 por ação ordinária e por ação preferencial da classe especial de emissão da Vale 1 (“ação”).
+
+Remuneração aos detentores de ações
+Farão jus ao recebimento da remuneração os detentores de ações de emissão da Vale no encerramento dos
+negócios da B3 S.A. – Brasil, Bolsa, Balcão (“B3”) no dia 11 de dezembro de 2025. As ações da Vale serão
+negociadas ex-dividendo na B3 a partir de 12 de dezembro de 2025. O pagamento aos detentores de ações
+ocorrerá da seguinte forma: (i) em 7 de janeiro de 2026, será pago o valor de R$ 1,244102486 por ação, sob a
+forma de dividendos; e (ii) em 4 de março de 2026, será pago o valor de R$ 0,768133538 por ação, sob a forma
+de dividendos, além de R$ 1,569535033 por ação, sob a forma de juros sobre o capital próprio (“JCP”)2.
+
+Remuneração aos titulares de ADRs
+Farão jus ao recebimento da remuneração os detentores de American Depositary Receipts (“ADRs”) negociados
+na New York Stock Exchange (“NYSE”), na record date de 12 de dezembro de 2025. Os ADRs da Vale serão
+negociados ex-dividendo na NYSE a partir de 12 de dezembro de 2025. Os pagamentos aos titulares de ADRs
+ocorrerão a partir de 14 de janeiro e 11 de março de 2026, respectivamente, e serão realizados por meio do
+agente depositário dos ADRs da Vale. || 1
+    Golden share.
+2
+    Valor sujeito à incidência de Imposto de Renda na Fonte e à alíquota vigente.
+
+Press Release
+
+Vale announces shareholder remuneration
+Rio de Janeiro, November 27, 2025 – Vale S.A. (“Vale” or “Company”) informs that its Board of Directors
+approved, on this date, the distribution of shareholder remuneration in the total amount of R$ 3.581771057
+per ordinary and preferred shares of special class1 issued by Vale (“share”).
+
+Remuneration to Shareholders
+Shareholders holding Vale shares at the close of trading on B3 S.A. – Brasil, Bolsa, Balcão (“B3”) on December 11,
+2025, will be entitled to receive the remuneration. Vale shares will trade ex-dividend on B3 as of December 12,
+2025. Payment to shareholders will occur as follows: (i) on January 7, 2026, an amount of R$ 1.244102486 per
+share will be paid as dividends; and (ii) on March 4, 2026, an amount of R$ 0.768133538 per share will be paid
+as dividends, in addition to R$ 1.569535033 per share as interest on equity (“JCP”)2.
+
+Remuneration to ADR Holders
+Holders of American Depositary Receipts (“ADRs”) traded on the New York Stock Exchange (“NYSE”) will be
+entitled to receive the remuneration on the record date of December 12, 2025. Vale ADRs will trade ex-dividend
+on the NYSE as of December 12, 2025. Payments to ADR holders will be made starting January 14 and March
+11, 2026, respectively, through Vale’s ADR depositary agent.
+
+The dividends and JCP were determined based on the balance sheet as of September 30th, 2025, and in line with
+the Company’s Shareholder Remuneration Policy. The amount per share to be paid may vary slightly until the
+record dates due to the share buyback program currently in course, which impacts the number of shares held
+in treasury. If applicable, the Company will release a Notice to Shareholders informing the final amount per
+share. || C/C: Superintendência de Listagem e Supervisão de Emissores da B3 S.A. –
+Brasil, Bolsa, Balcão
+
+Assunto: Solicitação de esclarecimentos – Notícia divulgada na mídia
+
+Senhor Diretor,
+
+1.          Fazemos referência à notícia veiculada na página do jornal Valor
+Econômico na rede mundial de computadores em 31/10/2025, intitulada ""É provável
+pagarmos dividendos extraordinários em breve, diz comando da Vale"", contendo as
+seguintes informações:
+                    É provável pagarmos dividendos extraordinários em breve, diz comando
+                    da Vale
+                    Estabilidade do mercado cria condições para pensar em dividendo
+                    extraordinário, aﬁrma vice-presidente executivo de ﬁnanças da Vale, Marcelo
+                    Bacci
+                    O vice-presidente executivo de ﬁnanças da Vale, Marcelo Bacci, aﬁrmou, nesta
+                    sexta-feira (31), que é provável que a empresa anuncie “em breve” o
+                    pagamento de dividendos extraordinários.
+                    “A gente não consegue antecipar a decisão agora, porque tem mais coisa que a
+                    gente precisa [saber], mas é provável que a gente vá ter dividendos
+                    extraordinários anunciados em breve”, disse Bacci, em teleconferência com
+                    analistas sobre os resultados do terceiro trimestre.
+                    Segundo o executivo, a estabilidade do mercado cria condições para pensar em
+                    dividendo extraordinário, e o fluxo de caixa da companhia está com desempenho
+                    melhor que o esperado.
+
+Empresa monitora possível mudança na regulação de dividendos
+            Ainda na teleconferência, Marcelo Bacci aﬁrmou que a empresa monitora a
+            possível mudança na regulação de dividendos.
+
+Ele fez o comentário em resposta
+            a uma pergunta sobre a possível mudança na tributação.
+
+Atualmente, o Projeto
+            de Lei 1.087/25 tramita no Senado, depois de ter sido aprovado na Câmara dos
+            Deputados.
+
+Sobre os dividendos, o PL 1.087/25 prevê a cobrança de 10% de Imposto de
+            Renda Retido na Fonte (IRRF), em valores acima de R$ 50 mil por mês por
+            beneficiário, independentemente da quantidade de pagamentos no mês.","Em 2025, a Vale anunciou que distribuirá dividendos no valor total bruto de R$ 2,141847479 por ação, apurados conforme o balanço de 31 de dezembro de 2024, com pagamento em março de 2025. Também foi aprovado o pagamento de juros sobre capital próprio (JCP) no valor bruto de R$ 0,520530743 por ação. Em novembro de 2025, o Conselho aprovou uma nova remuneração total de R$ 3,581771057 por ação, que será paga em parcelas em janeiro e março de 2026, incluindo dividendos e juros sobre capital próprio. Além disso, em novembro de 2025, a empresa indicou a possibilidade de pagamento de dividendos extraordinários em breve, em função da estabilidade do mercado e do melhor desempenho do fluxo de caixa. A Vale também monitora possíveis mudanças na regulação de dividendos relacionadas a imposto de renda, conforme o Projeto de Lei 1.087/25. Todos os valores e informações referem-se ao consolidado e são baseados em fatos relevantes publicados pela companhia em 2025 [1][3][5].",false

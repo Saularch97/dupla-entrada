@@ -40,13 +40,14 @@ def test_inputs_must_match():
         accuracy([True], [True, False])
 
 
-def test_the_labelled_set_is_balanced_and_well_formed():
+def test_the_labelled_set_is_well_formed():
     cases = [
         json.loads(line)
         for line in Path("golden/judge_cases.jsonl").read_text("utf-8").splitlines()
     ]
-    assert len(cases) == 30 and sum(c["faithful"] for c in cases) == 15
-    assert len({c["id"] for c in cases}) == 30 and all(
+    # 15 + 15 built by construction, plus j31: a real answer the judge wrongly approved
+    assert len(cases) == 31 and sum(c["faithful"] for c in cases) == 15
+    assert len({c["id"] for c in cases}) == 31 and all(
         c["contexts"] and c["answer"] for c in cases
     )
 
