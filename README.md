@@ -249,7 +249,7 @@ Langfuse is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANG
 - **The verifier checks numbers, not meaning.** A figure quoted from a cited document passes if the digits are there. Text answers can misread what a date means or overstate a cause; these are guarded only by the prompt and a judge.
 - **Coverage.** Statements cover the companies in the CVM DFP files for FY2024 and FY2025. Documents cover 30 companies. Notes to the statements are out of scope. Some metrics do not apply to banks.
 - **Labels.** The routing, refusal, mixed and most judge labels were written by an AI assistant, not a domain expert. A separate set of 30 numeric values was checked against published statements and CVM filing files.
-- **Not deployed.** The Docker image and CI workflow exist, but there is no public URL and CI has never run on GitHub.
+- **Not deployed.** The Docker image exists and CI passes on GitHub, but there is no public URL yet.
 - **Not yet tried:** the web page in a real browser, the database on a managed host, and the write steps of the feedback loop against Langfuse.
 - **OpenAI only.** An Anthropic adapter exists but is incomplete and does not work with the agent.
 - **Single process.** Rate limit, token budget and circuit breaker live in memory.

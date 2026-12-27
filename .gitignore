@@ -16,3 +16,8 @@ __pycache__/
 dist/
 build/
 context/
+
+# personal working files, kept locally only
+CLAUDE.md
+docs/demo.md
+scripts/progress.py
