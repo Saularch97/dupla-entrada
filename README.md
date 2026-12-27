@@ -106,8 +106,21 @@ Fonte: CVM (dados de 20/12/2026)
 
 ```mermaid
 flowchart LR
-    CVM[(CVM open data)] --> ING[ingest]
-    ING --> DB[(Postgres + pgvector)]
+    CVM[(CVM open data)]
+
+    subgraph ING [Ingestion pipelines]
+        direction TB
+        CSV["CSV pipeline<br/>registry, statements, document catalog<br/>parse → convert → load"]
+        PDF["PDF pipeline<br/>company filings<br/>download → extract → chunk → embed"]
+        TXT["Audit report pipeline<br/>long text inside CSV<br/>opinion → table, text → chunk → embed"]
+    end
+
+    CVM -->|CSV| CSV
+    CVM -->|PDF| PDF
+    CVM -->|CSV text| TXT
+    CSV -->|rows| DB[(Postgres + pgvector)]
+    PDF -->|vectors| DB
+    TXT -->|rows + vectors| DB
     U([User]) --> API[FastAPI / CLI]
     API --> G[LangGraph agent]
     G -->|parameterised SQL| DB
