@@ -140,3 +140,13 @@ def check_tracing(config: Config) -> bool:
         httpx.HTTPError,
     ):  # 401 (wrong keys or host), connection refused: just "no"
         return False
+
+
+def langfuse_api(config: Config):
+    """The REST client, for scripts that read traces or manage review queues."""
+    if not tracing_enabled(config):
+        raise RuntimeError("set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY first")
+    from langfuse import get_client
+
+    _start_client(config)
+    return get_client().api
