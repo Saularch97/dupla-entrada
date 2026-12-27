@@ -10,12 +10,22 @@ How it is wired (Langfuse SDK 5.x, checked against the installed package):
   * `run_config` adds the session id, the user id, tags and a run name through the run metadata;
   * short-lived processes (the CLI, the API on shutdown) call `flush_tracing()`, or the last traces are lost.
 
+Online evals: after each answer the API calls `record_scores`, which attaches the scores of
+`verify/online.py` to that run's trace. For textual and mixed answers it also records a `judge_input`
+step, which the faithfulness judge configured in Langfuse reads.
+
 Privacy: a trace holds the prompts, which contain the user's question and the retrieved passages.
 Langfuse Cloud receives those traces (US or EU region, set by the base URL): say so to the users of a public
 demo, or leave the keys out of the deployment.
 """
 
+import logging
+
 from dupla_entrada.config import Config
+from dupla_entrada.graph.state import State
+from dupla_entrada.verify.online import judge_input_of, scores_of
+
+log = logging.getLogger(__name__)
 
 _client_started = False
 
@@ -39,6 +49,7 @@ def _start_client(config: Config) -> None:
         public_key=config.langfuse_public_key.get_secret_value(),
         secret_key=config.langfuse_secret_key.get_secret_value(),
         host=config.langfuse_host,
+        environment=config.langfuse_tracing_environment,
     )
     _client_started = True
 
@@ -51,6 +62,39 @@ def tracing_callbacks(config: Config) -> list:
 
     _start_client(config)
     return [CallbackHandler()]
+
+
+def record_scores(callbacks: list, state: State) -> None:
+    """Attach the online-eval scores (and the judge's input) to the trace this run's handler recorded.
+
+    Does nothing when tracing is off. It never raises: a lost score must not cost the user the answer.
+    """
+    for handler in callbacks:
+        trace_id = getattr(handler, "last_trace_id", None)
+        if not trace_id:
+            continue
+        try:
+            from langfuse import get_client
+
+            client = get_client()
+            for score in scores_of(state):
+                client.create_score(  # queued and sent in the background
+                    trace_id=trace_id,
+                    name=score.name,
+                    value=score.value,
+                    data_type=score.data_type,
+                    score_id=f"{trace_id}-{score.name}",  # sending again overwrites
+                )
+            judged = judge_input_of(state)
+            if judged:  # the Langfuse evaluation rule matches this name
+                client.start_observation(
+                    trace_context={"trace_id": trace_id},
+                    name="judge_input",
+                    input=judged.input,
+                    output=judged.output,
+                ).end()
+        except Exception:
+            log.warning("could not record the online evals", exc_info=True)
 
 
 def openai_client_class():

@@ -23,6 +23,8 @@ class Config(BaseSettings):
         default="https://cloud.langfuse.com",
         validation_alias=AliasChoices("langfuse_host", "langfuse_base_url"),
     )
+    # keeps production traces and scores apart from local runs; the deploy sets "production"
+    langfuse_tracing_environment: str = "development"
     voyage_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

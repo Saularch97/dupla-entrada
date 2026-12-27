@@ -40,6 +40,7 @@ from dupla_entrada.graph.resilient import (
     LLMUnavailable,
     ResilientLLM,
 )
+from dupla_entrada.observability import record_scores
 
 TOKEN_WORDS = 4
 
@@ -112,6 +113,7 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
                         },
                     )
         values = backend.agent.get_state(config).values
+        record_scores(config.get("callbacks", []), values)
         for piece in word_groups(values["answer"]):
             yield sse("token", {"text": piece})
         yield sse(
