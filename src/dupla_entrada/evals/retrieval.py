@@ -135,7 +135,7 @@ def run_system(
             raise ValueError("system 'vector_rerank' needs a Reranker")
         return [r.result for r in reranker.rerank(query, found, depth)]
     if system == "lexical":
-        hits = lexical_search(conn, query, filters, depth, "any")
+        hits = lexical_search(conn, query, filters, depth, "bm25")
         return [
             Result(h.chunk_id, h.score, h.origin, h.ref, h.text, h.metadata)
             for h in hits

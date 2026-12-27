@@ -19,7 +19,7 @@ from dupla_entrada.evals.retrieval import (
     summarise,
 )
 from dupla_entrada.rag.embed import VOYAGE_4, Embedder
-from dupla_entrada.rag.hybrid import configure_session
+from dupla_entrada.rag.hybrid import LEXICAL_MODES, configure_session
 from dupla_entrada.rag.rerank import Reranker
 
 REPORT = Path("reports/e6_tune_fusion.md")
@@ -54,7 +54,7 @@ def main() -> None:
         (
             f"{len(dev)} dev content questions (passage-level), production index. "
             "`exact` = relevant chunks in the top 5 of the 10 short exact-term queries (max 50). "
-            "Lexical mode: `all`. Weight = weight of the lexical ranking, vector = 1."
+            f"Lexical modes: {LEXICAL_MODES}. Weight = weight of the lexical ranking, vector = 1."
         ),
         "",
         "| system | lexical weight | filter | hit@1 | hit@5 | hit@20 | MRR | exact |",

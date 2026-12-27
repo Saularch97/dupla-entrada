@@ -135,7 +135,7 @@ flowchart LR
 | Lane | Steps | Gives |
 |---|---|---|
 | Numeric | plan metrics → one `get_metric` per item → sanity check | verified facts with company, period, scope and version |
-| Textual | vector + Portuguese full-text search → RRF fusion → rerank → filter | numbered passages with links |
+| Textual | vector + BM25 keyword search → RRF fusion → rerank → filter | numbered passages with links |
 
 `synthesize` writes from those two inputs only, and `verify` checks the draft before `respond`.
 

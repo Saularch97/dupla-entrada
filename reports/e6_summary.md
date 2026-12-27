@@ -1,8 +1,9 @@
 # E6 retrieval eval: summary (F2-10)
 
-Pipeline measured: company/category/date filter -> hybrid (vector + lexical `all`, lexical weight
+Pipeline measured: company/category/date filter -> hybrid (vector + lexical `any` + `all`, lexical weight
 0.5, RRF k=60) top 20 -> `rerank-2.5` -> top 5. Details: `e6_dev.md`, `e6_test.md` (reported once),
 `e6_tune_lexical.md`, `e6_tune_fusion.md`, `e6_chunk_variants.md`.
+These numbers predate BM25, now the default sparse search (decision 58, `bm25_comparison.md`).
 
 | question set | what | no filter | filtered | rerank filtered |
 |---|---|---|---|---|

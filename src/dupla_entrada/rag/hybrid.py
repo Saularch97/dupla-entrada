@@ -1,15 +1,13 @@
-"""Vector search and hybrid search (vector + lexical fused with RRF) (card F2-08, RN-24).
+"""Vector search and hybrid search (dense vectors + sparse BM25 fused with RRF) (card F2-08, RN-24).
 
-Used by the `retrieve` node. Two rankings are fused by default: the vector one and the lexical one that
-requires `all` the query words (decision 33: on long natural-language questions it adds nothing
-and does no harm, on short exact terms such as "Resolução CVM 44" it wins). Other lexical
-modes (`any`, `rare`) can be passed in `modes`.
+Used by the `retrieve` node. Two rankings are fused by default: the vector one and BM25
+(decision 58). The `ts_rank_cd` modes (`any`, `all`, `rare`) can still be passed in `modes`.
 
 Two implementations of the same thing, so each can check the other:
     `hybrid_search`      three queries + `rrf` in plain Python
     `hybrid_search_sql`  one SQL query with CTEs
 
-RRF fuses ranks, not scores: cosine distance and `ts_rank_cd` live on different scales.
+RRF fuses ranks, not scores: cosine distance and BM25 live on different scales.
 `configure_session` must run on a connection before any vector query (HNSW settings).
 Source: CVM ("Fonte: CVM").
 """
@@ -22,12 +20,18 @@ import psycopg
 from pgvector.psycopg import register_vector
 
 from dupla_entrada.rag.filters import Filters, where_clause
-from dupla_entrada.rag.lexical import TSQUERY, Match, lexical_search, rare_query
+from dupla_entrada.rag.lexical import (
+    TSQUERY,
+    Match,
+    bm25_sql,
+    bm25_stats,
+    lexical_search,
+    rare_query,
+)
 
 LEXICAL_MODES: tuple[Match, ...] = (
-    "any",
-    "all",
-)  # which lexical rankings join the fusion
+    "bm25",
+)  # sparse ranking in the fusion (decision 58)
 LEXICAL_WEIGHT = (
     0.5  # weight of each lexical ranking against the vector one (decision 33)
 )
@@ -143,6 +147,11 @@ def hybrid_search(
 
 
 def lexical_cte(mode: Match, where: str) -> str:
+    if mode == "bm25":
+        return f"""lex_bm25 AS (
+        SELECT chunk_id, row_number() OVER (ORDER BY score DESC, chunk_id) AS rank
+        FROM ({bm25_sql(where, "pool")}) s
+    )"""
     return f"""lex_{mode} AS (
         SELECT chunk_id, row_number() OVER (ORDER BY score DESC, chunk_id) AS rank FROM (
             SELECT chunk_id, ts_rank_cd(tsv, {TSQUERY[mode]}) AS score FROM chunk
@@ -197,6 +206,8 @@ def hybrid_search_sql(
         "rrf_k": RRF_K,
         "w_lex": weight,
     }
+    if "bm25" in modes:
+        params["bm25_n"], params["bm25_avgdl"] = bm25_stats(conn)
     if "rare" in modes:
         params["q_rare"] = rare_query(conn, query)
     sql = hybrid_sql(where, modes)

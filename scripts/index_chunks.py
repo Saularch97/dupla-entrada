@@ -49,6 +49,8 @@ def main() -> None:
                     f"{time.time() - start:.0f} s",
                     flush=True,
                 )
+        conn.execute("SELECT refresh_lexeme_stat()")  # BM25 reads word frequencies
+        conn.commit()
     print(f"done: embedded {total_embedded}, skipped {total_skipped}")
 
 
