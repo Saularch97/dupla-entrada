@@ -172,3 +172,23 @@ def test_command_parsing():
     assert parse_command("Acompanhe a Petrobras") == ("add", "Petrobras")
     assert parse_command("pare de acompanhar a Vale") == ("remove", "Vale")
     assert parse_command("Qual o lucro?") is None
+
+
+def test_a_question_still_works_after_the_server_closed_every_connection(schema):
+    # what a database that sleeps when idle (Neon) does to the pool
+    tag = f"pool_{schema}"
+    separator = "&" if "?" in settings.database_url else "?"
+    url = f"{settings.database_url}{separator}application_name={tag}"
+    config = {"configurable": {"thread_id": "conv-drop", "user_id": "u"}}
+    with persistence(url, schema) as (saver, store):
+        graph = two_turn_graph(saver, store)
+        graph.invoke({"question": "lucro da Petrobras em 2025"}, config)
+        with psycopg.connect(settings.database_url, autocommit=True) as admin:
+            dropped = admin.execute(
+                "SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity"
+                " WHERE application_name = %s",
+                (tag,),
+            ).fetchall()
+        second = graph.invoke({"question": "e o patrimônio?"}, config)
+    assert dropped  # the pool did hold connections, and they were closed
+    assert second["entities"][0]["cvm_code"] == 9512

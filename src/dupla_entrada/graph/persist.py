@@ -27,8 +27,13 @@ def persistence(
     kwargs: dict = {"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row}
     if schema:
         kwargs["options"] = f"-c search_path={schema},public"
+    # `check` replaces a connection the server has closed (a sleeping Neon drops them all)
     with ConnectionPool(
-        conninfo=database_url, max_size=10, kwargs=kwargs, open=True
+        conninfo=database_url,
+        max_size=10,
+        kwargs=kwargs,
+        open=True,
+        check=ConnectionPool.check_connection,
     ) as pool:
         saver, store = PostgresSaver(pool), PostgresStore(pool)
         if setup:  # idempotent: creates the tables once, a no-op afterwards
