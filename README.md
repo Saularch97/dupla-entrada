@@ -93,7 +93,6 @@ Fonte: CVM (dados de 20/12/2026)
 - **Memory:** conversation state in a Postgres checkpointer, plus a per-user watchlist (`Acompanhe a Petrobras`).
 - **Resilience:** timeouts, bounded retries with backoff, an optional fallback model (none configured by default), circuit breaker and token budget. ([`graph/resilient.py`](src/dupla_entrada/graph/resilient.py))
 - **HTTP API** with server-sent events (`POST /ask`, `POST /resume`, `GET /health`), per-client rate limit, daily token cap and a one-page web UI. ([`api/`](src/dupla_entrada/api))
-- **MCP server** exposing the five tools: `resolve_company`, `get_metric`, `list_periods`, `search_documents`, `get_audit_report`. ([`mcp_server.py`](src/dupla_entrada/mcp_server.py))
 
 ### Operations
 - **Refresh job** for the CVM statements: idempotent, locked, change-detecting. The answer shows the date of the data.
@@ -116,7 +115,6 @@ flowchart LR
     G <--> LLM[OpenAI]
     G <--> VOY[Voyage AI]
     G -.traces and scores.-> LF[Langfuse]
-    MCP[MCP client] --> T[tools] --> DB
 ```
 
 ### Two lanes, one answer
@@ -186,7 +184,7 @@ graph TD;
 
 ### Stack
 
-Python 3.13 · `uv` · LangGraph · Postgres 16 + pgvector · psycopg 3 · Pydantic v2 · FastAPI · OpenAI (`gpt-4.1-mini`) · Voyage AI (embeddings and reranker) · MCP · Langfuse · pytest · ruff · Docker
+Python 3.13 · `uv` · LangGraph · Postgres 16 + pgvector · psycopg 3 · Pydantic v2 · FastAPI · OpenAI (`gpt-4.1-mini`) · Voyage AI (embeddings and reranker) · Langfuse · pytest · ruff · Docker
 
 ### Data in the development database
 
@@ -223,7 +221,6 @@ Other entry points:
 
 ```bash
 uv run python scripts/ask.py "Qual o lucro líquido da Petrobras em 2025?"
-uv run python -m dupla_entrada.mcp_server          # MCP over stdio
 uv run pytest && uv run ruff check .
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
 ```
@@ -253,7 +250,6 @@ Langfuse is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANG
 - **Not yet tried:** the web page in a real browser, the database on a managed host, and the write steps of the feedback loop against Langfuse.
 - **OpenAI only.** An Anthropic adapter exists but is incomplete and does not work with the agent.
 - **Single process.** Rate limit, token budget and circuit breaker live in memory.
-- **No verifier over MCP.** MCP clients get the tools and write their own text.
 
 ## Data and license
 

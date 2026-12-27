@@ -1,7 +1,7 @@
 """Search over the indexed documents: hybrid candidates, then rerank (cards F3-05, F3-14).
 
 One implementation for every caller: the graph's textual subgraph uses the two steps separately
-(its nodes are `candidates` and `rerank`), and the `search_documents` tool (LangChain and MCP) uses
+(its nodes are `candidates` and `rerank`), and the `search_documents` tool (LangChain) uses
 `search`. Metadata filters are applied inside the search (RN-24), never after it.
 """
 

@@ -38,7 +38,7 @@ jobs:
         run: |
           uv run python -m dupla_entrada.db.migrate
           uv run python -m dupla_entrada.db.migrate
-      - name: tests (unit, graph with FakeLLM, API, MCP, resilience, offline evals)
+      - name: tests (unit, graph with FakeLLM, API, resilience, offline evals)
         run: uv run pytest -q
       - name: frozen test sets are unchanged
         run: cd golden && sha256sum -c *.sha256
