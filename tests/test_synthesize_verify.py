@@ -331,3 +331,9 @@ def test_fact_line_ignores_a_restatement_invisible_at_the_displayed_precision():
     }  # fmt: skip
 
     assert "REAPRESENTADO" not in fact_line({**base, "original_value": "-87206000"})
+
+
+def test_system_prompt_keeps_the_role_of_dates_and_attributes_statements():
+    """j31: a "data de corte" became a payment date and a press report became a company announcement."""
+    assert "o papel que a evidência dá a ela" in SYSTEM
+    assert "Diga quem afirmou" in SYSTEM
