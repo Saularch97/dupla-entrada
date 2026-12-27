@@ -17,6 +17,7 @@ from dupla_entrada.graph.state import MetricOutcome, State
 from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
 from dupla_entrada.tools.schemas import NumericResult
 from dupla_entrada.verify.answer import verify_answer
+from dupla_entrada.verify.dates import unsupported_payment_dates
 
 LABELS = {
     "net_income": "lucro líquido", "revenue": "receita", "financial_intermediation_income": "receita de intermediação financeira",
@@ -43,7 +44,9 @@ Regras:
 7. Responda em português do Brasil, em até 6 frases, sem listas.
 8. Se um FATO traz "REAPRESENTADO", escreva que o valor foi reapresentado pela companhia e cite o valor original exatamente como está nos FATOS.
 9. Uma data só pode aparecer com o papel que a evidência dá a ela. Exemplo: evidência "a data de corte será 5 de maio". ERRADO: "o pagamento será em 5 de maio". CERTO: "têm direito os acionistas na data de corte, 5 de maio; a evidência não informa quando será pago".
-10. Diga quem afirmou cada informação. Notícia de imprensa ou declaração reproduzida em um documento não é anúncio da companhia."""
+10. Diga quem afirmou cada informação. Notícia de imprensa ou declaração reproduzida em um documento não é anúncio da companhia.
+11. Se um documento traz um valor diferente de um FATO para o mesmo item, mostre os dois e diga a base de cada um (ex.: total consolidado, ou parte atribuída aos acionistas controladores).
+12. Explicação de um trimestre ou de um lucro proforma NÃO explica a variação do ano. Exemplo: FATO = lucro do ano; evidência = "o lucro proforma do 4º trimestre subiu por maior receita". ERRADO: "o lucro do ano mudou por maior receita". CERTO: "os documentos consultados não explicam a variação do ano; sobre o 4º trimestre, o lucro proforma subiu por maior receita"."""
 
 
 # --- pure helpers -------------------------------------------------------------------
@@ -72,11 +75,19 @@ def restated_note(result: dict) -> str:
     return f" | REAPRESENTADO: o valor original publicado era {original}"
 
 
+def minority_note(result: dict) -> str:
+    """Companies often quote only the controlling shareholders' share: say what our total includes."""
+    if result["metric"] == "net_income" and result["scope"] == "consolidated":
+        return " | inclui a parte dos acionistas não controladores"
+    return ""
+
+
 def fact_line(result: dict) -> str:
     value = format_value(Decimal(result["value"]), result["unit"])
     return (
         f"- {result['company_name']} | {label_of(result)} | exercício encerrado em {br_date(result['fiscal_year_end'])} | "
         f"escopo {SCOPES.get(result['scope'], result['scope'])} | valor: {value} | versão {result['version']}"
+        + minority_note(result)
         + restated_note(result)
     )
 
@@ -207,6 +218,17 @@ def synthesize_node(llm):
                 "refusal_reason": reason,
             }
         answer = llm.parse(SYSTEM, build_user_prompt(state), Answer)
+        # the prompt's section names are not citations
+        answer = answer.model_copy(
+            update={
+                "answer": re.sub(r"\s*\[(?:FATOS?|EVIDÊNCIAS?)\]", "", answer.answer)
+            }
+        )
+        # "the documents do not explain why" with a verified figure is an answer, not a dead end
+        if answer.answer.strip() and any(
+            o.get("result") for o in state.get("numeric_results", [])
+        ):
+            answer = answer.model_copy(update={"conclusive": True})
         numbers = {e["n"] for e in state.get("evidence", [])}
         if not numbers:  # nothing to cite: a stray [1] is noise from the model, not an error to retry
             answer = answer.model_copy(
@@ -272,17 +294,29 @@ def verify_node(state: State) -> dict:
         r"\[\d+\]", "", state["draft"]
     )  # citation markers are not numbers the answer states
     verdict = verify_answer(body, results, texts, state["question"])
-    if verdict.ok:
+    dates = unsupported_payment_dates(body, texts)
+    if verdict.ok and not dates:
         return {"verdict": {"ok": True, "reason": ""}, "feedback": []}
     bad = [n.excerpt for n in verdict.unverified] + [
         str(y) for y in verdict.unverified_years
     ]
-    note = (
-        "Estes números/anos não vêm dos FATOS nem de uma evidência citada: "
-        + ", ".join(bad)
-        + ". Use somente o campo valor dos FATOS."
-    )
-    return {"verdict": {"ok": False, "reason": ", ".join(bad)}, "feedback": [note]}
+    notes = []
+    if bad:
+        notes.append(
+            "Estes números/anos não vêm dos FATOS nem de uma evidência citada: "
+            + ", ".join(bad)
+            + ". Use somente o campo valor dos FATOS."
+        )
+    if dates:
+        notes.append(
+            "Nenhuma evidência citada diz que há pagamento nestas datas: "
+            + "; ".join(dates)
+            + ". Uma data de corte não é data de pagamento."
+        )
+    return {
+        "verdict": {"ok": False, "reason": ", ".join(bad + dates)},
+        "feedback": notes,
+    }
 
 
 def sources_of(state: State) -> list[dict]:

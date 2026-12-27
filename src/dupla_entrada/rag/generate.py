@@ -246,6 +246,8 @@ class OpenAILLM:
         """Structured output of any Pydantic `schema`; raises `LLMOutputError` when unusable."""
         response = self.client.chat.completions.parse(
             model=self.model,
+            # the default (1) made the same question right or wrong by chance
+            temperature=0,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
