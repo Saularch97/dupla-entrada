@@ -43,6 +43,7 @@ from dupla_entrada.graph.resilient import (
 from dupla_entrada.observability import record_scores
 
 TOKEN_WORDS = 4
+GENERIC_ERROR = "Não consegui processar a pergunta. Tente novamente em instantes."
 
 
 class AskRequest(BaseModel):
@@ -131,8 +132,12 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
     ) as error:  # a known outage: a user message, not a stack trace
         text = UNAVAILABLE if isinstance(error, LLMUnavailable) else BUDGET_MESSAGE
         yield sse("error", {"type": type(error).__name__, "message": text})
-    except Exception as error:  # noqa: BLE001  the stream must end with an event, not a broken connection
-        yield sse("error", {"type": type(error).__name__, "message": str(error)[:300]})
+    except (
+        Exception
+    ) as error:  # the stream must end with an event, not a broken connection
+        # the detail goes to the log only: it can name hosts, tables or keys
+        log.exception("run failed, thread %s", thread)
+        yield sse("error", {"type": type(error).__name__, "message": GENERIC_ERROR})
     yield sse("done", {"paused": False})
 
 

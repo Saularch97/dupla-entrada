@@ -175,6 +175,7 @@ async def test_a_failing_graph_ends_the_stream_with_an_error_event():
     assert [n for n, _ in events] == ["start", "error", "done"] and events[1][1][
         "type"
     ] == "RuntimeError"
+    assert "boom" not in events[1][1]["message"]  # internals never reach the visitor
 
 
 def test_sse_framing_and_word_groups():
