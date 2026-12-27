@@ -4,7 +4,18 @@
 
 **Ask about Brazilian listed companies in Portuguese. Numbers come from SQL, context comes from documents, and a verifier rejects any figure it cannot trace.**
 
-[Questions](#questions-you-can-ask) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Limits](#limits)
+[![CI](https://github.com/Saularch97/dupla-entrada/actions/workflows/ci.yml/badge.svg)](https://github.com/Saularch97/dupla-entrada/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![Python](https://img.shields.io/badge/Python_3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_%2B_pgvector-4169E1?logo=postgresql&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991)
+![Voyage AI](https://img.shields.io/badge/Voyage_AI-012E2B)
+![Langfuse](https://img.shields.io/badge/Langfuse-0A60FF)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)
 
 </div>
 
@@ -13,6 +24,29 @@
 Language models are good at wording and unreliable with figures. Dupla Entrada (*double entry*, as in bookkeeping) splits the job: the model decides **what was asked** and **how to say it**, while every number is read from the [CVM open data](https://dados.cvm.gov.br/) through parameterised queries.
 
 > Portfolio project, **not investment advice**. It can be wrong. It is not deployed yet.
+
+## Contents
+
+- [Questions you can ask](#questions-you-can-ask)
+  - [Figures from the financial statements](#figures-from-the-financial-statements)
+  - [Comparisons](#comparisons)
+  - [What companies disclosed](#what-companies-disclosed)
+  - [Coverage and follow-up](#coverage-and-follow-up)
+  - [What it declines](#what-it-declines)
+- [Features](#features)
+  - [Answering](#answering)
+  - [Trust and safety](#trust-and-safety)
+  - [Agent and serving](#agent-and-serving)
+  - [Operations](#operations)
+- [Architecture](#architecture)
+  - [Two lanes, one answer](#two-lanes-one-answer)
+  - [Agent graph](#agent-graph)
+  - [Stack](#stack)
+  - [Data in the development database](#data-in-the-development-database)
+- [Quick start](#quick-start)
+- [Project layout](#project-layout)
+- [Limits](#limits)
+- [Data and license](#data-and-license)
 
 ## Questions you can ask
 
@@ -266,4 +300,4 @@ Langfuse is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANG
 
 ## Data and license
 
-Source: **CVM, Portal Dados Abertos**, under [ODbL](https://opendatacommons.org/licenses/odbl/). Personal data from the registry (e-mail, phone, person in charge) is never loaded. The code has no license file yet.
+Source: **CVM, Portal Dados Abertos**, under [ODbL](https://opendatacommons.org/licenses/odbl/). Personal data from the registry (e-mail, phone, person in charge) is never loaded. The code is under the [MIT License](LICENSE); the data keeps its own ODbL licence.
