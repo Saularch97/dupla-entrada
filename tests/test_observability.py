@@ -74,7 +74,13 @@ def test_langfuse_host_accepts_both_names_the_langfuse_ui_uses(monkeypatch):
 def test_flush_and_check_are_harmless_without_keys():
     from dupla_entrada.observability import check_tracing, flush_tracing
 
-    off = Config(database_url="postgresql://x", _env_file=None)
+    # explicit None: _env_file=None still reads keys exported in the shell
+    off = Config(
+        database_url="postgresql://x",
+        langfuse_public_key=None,
+        langfuse_secret_key=None,
+        _env_file=None,
+    )
 
     flush_tracing()  # no client was started: nothing to send, no error
     assert check_tracing(off) is False
