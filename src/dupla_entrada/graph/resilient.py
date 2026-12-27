@@ -21,6 +21,7 @@ call in a worker thread: when it fires, the thread is abandoned (it ends when th
 which is acceptable for a short-lived API process; the SDK's own `timeout=` is the real cut.
 """
 
+import contextvars
 import random
 import time
 from collections.abc import Callable
@@ -141,7 +142,10 @@ class ResilientLLM:
             if self.timeout is None:
                 return getattr(llm, method)(*args)
             with ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(getattr(llm, method), *args)
+                # a new thread starts with an empty context: without the copy the trace is
+                # lost and each LLM call shows up in Langfuse as a trace of its own
+                context = contextvars.copy_context()
+                future = pool.submit(context.run, getattr(llm, method), *args)
                 try:
                     return future.result(timeout=self.timeout)
                 except FutureTimeout:

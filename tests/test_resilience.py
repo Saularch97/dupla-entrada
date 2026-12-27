@@ -4,6 +4,7 @@
 synthesize/verify/respond graph and check what the user would see.
 """
 
+import contextvars
 import time
 
 import pytest
@@ -345,3 +346,18 @@ def test_the_detector_flags_known_phrasings(text):
 )
 def test_the_detector_leaves_ordinary_disclosure_alone(text):
     assert not looks_like_injection(text)
+
+
+def test_the_timeout_thread_keeps_the_callers_context():
+    """Tracing lives in context variables: the worker thread must see the caller's."""
+    current = contextvars.ContextVar("current", default="lost")
+    seen = []
+
+    class Spy(Flaky):
+        def parse(self, system, user, schema):
+            seen.append(current.get())
+            return "ok"
+
+    current.set("this-trace")
+    ResilientLLM(Spy(), timeout=1.0).parse("s", "u", Schema)
+    assert seen == ["this-trace"]
