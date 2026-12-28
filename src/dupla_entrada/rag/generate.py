@@ -18,7 +18,9 @@ from pydantic import BaseModel, Field
 
 from dupla_entrada.rag.rerank import Reranked
 
-MIN_SCORE = 0.7  # rerank-2.5 score of the best chunk; kept 39/39 answerable dev, refused 6/8 (decision 36)
+MIN_SCORE = (
+    0.65  # rerank-2.5 score of the best chunk; dev calibration in decisions 36 and 62
+)
 TOP_EVIDENCE = 5  # more context makes the answer worse (lost in the middle)
 MAX_CHARS = 2500  # per chunk; chunks are <= ~500 tokens so this rarely cuts
 INCONCLUSIVE = (

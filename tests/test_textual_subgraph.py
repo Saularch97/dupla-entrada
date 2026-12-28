@@ -109,7 +109,7 @@ def test_pure_helpers():
     )
     assert (
         grade([{"score": 0.71}], [])
-        and not grade([{"score": 0.69}], [])
+        and not grade([{"score": 0.64}], [])
         and grade([], [{"x": 1}])
         and not grade([], [])
     )
