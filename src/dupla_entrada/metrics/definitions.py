@@ -81,14 +81,23 @@ def equity_selector(accounts: Sequence[Account]) -> tuple[Account, ...]:
 
 
 def eps_selector(accounts: Sequence[Account]) -> tuple[Account, ...]:
-    """Basic EPS per share class (3.99.01.NN). The parent 3.99.01 is zero for most companies (F12)."""
+    """Basic EPS per share class (3.99.01.NN). The parent 3.99.01 is zero for most companies (F12).
+
+    A class filed as 0,00 is a field the company left unfilled, not a result: it is left out, and
+    when every class is zero the figure is not available (decision 60).
+    """
     classes = sorted(
         (a for a in accounts if EPS_BASIC_CLASS.match(a.account_code)),
         key=lambda a: a.account_code,
     )
     if not classes:
         raise AccountNotFound("no per-class EPS account under 3.99.01")
-    return tuple(classes)
+    reported = tuple(a for a in classes if a.value != 0)
+    if not reported:
+        raise AccountNotFound(
+            "EPS not reported: every share class is zero in the filing"
+        )
+    return reported
 
 
 @dataclass(frozen=True)
@@ -130,7 +139,7 @@ _DEFINITIONS: list[MetricDef] = [
         "BPP 2.01.04 + 2.02.01 'Empréstimos e Financiamentos'", combine="sum",
         notes="A company without both accounts has no gross_debt: not available, never zero",
     ),
-    *_both("eps", "DRE", eps_selector, "DRE 3.99.01.NN basic EPS, one value per share class", unit="BRL_per_share", combine="per_class"),
+    *_both("eps", "DRE", eps_selector, "DRE 3.99.01.NN basic EPS, one value per share class; a class filed as zero is not reported", unit="BRL_per_share", combine="per_class", rule_version=2),
 ]  # fmt: skip
 
 DEFINITIONS: dict[tuple[str, str], MetricDef] = {
