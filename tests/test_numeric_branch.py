@@ -253,6 +253,8 @@ def test_real_database_comparison_matches_the_golden_values():
         ("Quanto cresceu o patrimônio entre 2024 e 2025?", [2024, 2025], [2025]),
         ("Qual o crescimento do patrimônio em 2024 e em 2025?", [2024, 2025], [2024, 2025]),
         ("Qual o crescimento de 2024 para 2025?", [2025], [2025]),
+        ("Qual o crescimento de 2024 e 2025?", [2024, 2025], [2024, 2025]),
+        ("Qual o crescimento de 2024 a 2025?", [2024, 2025], [2025]),
     ],
 )  # fmt: skip
 def test_a_growth_from_one_year_to_the_next_is_computed_only_once(

@@ -63,18 +63,19 @@ def applicable(metric: str, plan_type: str) -> bool:
     )
 
 
-# "de 2024 para 2025", "entre 2024 e 2025"
+# "de 2024 para 2025", "entre 2024 e 2025"; not "de 2024 e 2025", which lists two years
 _SPAN = re.compile(
-    r"\b(?:de|entre)\s+(20\d\d)\s+(?:para|a|até|e)\s+(20\d\d)\b", re.IGNORECASE
+    r"\b(?:de\s+(20\d\d)\s+(?:para|a|até)|entre\s+(20\d\d)\s+e)\s+(20\d\d)\b",
+    re.IGNORECASE,
 )
 
 
 def base_years(question: str) -> set[int]:
     """The years a question names only as the starting point of a one-year growth."""
     return {
-        int(start)
-        for start, end in _SPAN.findall(question)
-        if int(end) == int(start) + 1
+        int(start or between)
+        for start, between, end in _SPAN.findall(question)
+        if int(end) == int(start or between) + 1
     }
 
 
