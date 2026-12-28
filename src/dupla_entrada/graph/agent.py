@@ -18,7 +18,7 @@ from dupla_entrada.graph.answer import (
 )
 from dupla_entrada.graph.build import build_graph
 from dupla_entrada.graph.classify import DEFAULT_PROMPT, classify_node
-from dupla_entrada.graph.coverage import coverage_node, db_company_reader
+from dupla_entrada.graph.coverage import coverage_node, db_coverage_reader
 from dupla_entrada.graph.numeric import (
     db_tools,
     get_metric_node,
@@ -53,7 +53,7 @@ def build_agent(
         "verify": verify_node,
         "respond": respond_node(source_line),
         "refuse": refuse_node(source_line),
-        "coverage": coverage_node(db_company_reader(database_url), source_line),
+        "coverage": coverage_node(db_coverage_reader(database_url), source_line),
     }
     return build_graph(nodes=nodes, checkpointer=checkpointer, store=store)
 

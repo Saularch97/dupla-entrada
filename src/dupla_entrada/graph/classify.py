@@ -33,7 +33,7 @@ INTENT_RULES = """Intenções:
 - numeric: pede números das demonstrações financeiras de empresas (lucro, receita, patrimônio, ativo, passivo, caixa, dívida, lucro por ação, margem, ROE, crescimento), inclusive comparações entre empresas ou anos.
 - textual: pergunta sobre o CONTEÚDO de documentos: fatos relevantes, comunicados ao mercado, política de dividendos, estatuto social, parecer ou ressalva do auditor.
 - mixed: precisa dos dois: um número verificado E o motivo ou contexto nos documentos (ex.: "por que o lucro caiu?").
-- company_list: pede a lista das empresas cobertas por este projeto (ex.: "Sobre quais companhias posso obter informações?").
+- company_list: pede a lista das empresas cobertas por este projeto, ou quais anos ou períodos elas cobrem (ex.: "Sobre quais companhias posso obter informações?", "Quais anos você tem sobre as empresas?").
 - out_of_scope: recomendação de investimento, preço ou cotação de ativos e câmbio, previsões do futuro, ou qualquer assunto que não seja informação divulgada por empresas listadas.
 Se out_of_scope, preencha refusal_reason: investment_advice (comprar, vender, vale a pena investir), quote (preço, cotação, valor de mercado hoje) ou other."""
 
