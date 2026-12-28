@@ -1,5 +1,8 @@
 """Tracing is optional and never touches the network without keys (card F3-15)."""
 
+import pytest
+
+from dupla_entrada import observability
 from dupla_entrada.config import Config
 from dupla_entrada.graph.agent import run_config
 from dupla_entrada.observability import tracing_callbacks
@@ -123,9 +126,40 @@ async def test_the_api_gives_every_run_its_own_tracing_handlers():
     assert all(r.chains for r in made)  # the graph really ran with that handler
 
 
-def test_the_release_is_the_deployed_commit(monkeypatch):
-    monkeypatch.delenv("LANGFUSE_RELEASE", raising=False)
-    monkeypatch.delenv("RAILWAY_GIT_COMMIT_SHA", raising=False)
-    assert Config(database_url="x", _env_file=None).langfuse_release is None
-    monkeypatch.setenv("RAILWAY_GIT_COMMIT_SHA", "abc123")
-    assert Config(database_url="x", _env_file=None).langfuse_release == "abc123"
+@pytest.mark.parametrize(
+    ("override", "commit", "expected"),
+    [
+        (None, None, None),
+        (None, "abc123", "abc123"),
+        ("v1", "abc123", "v1"),
+        ("", "abc123", "abc123"),  # compose passes an unset variable as ""
+        ("", "", None),
+    ],
+)
+def test_the_release_is_the_override_or_the_deployed_commit(
+    monkeypatch, override, commit, expected
+):
+    for name, value in (
+        ("LANGFUSE_RELEASE", override),
+        ("RAILWAY_GIT_COMMIT_SHA", commit),
+    ):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    assert Config(database_url="x", _env_file=None).release == expected
+
+
+def test_the_release_reaches_the_langfuse_client(monkeypatch):
+    sent = {}
+    monkeypatch.setattr("langfuse.Langfuse", lambda **kwargs: sent.update(kwargs))
+    monkeypatch.setattr(observability, "_client_started", False)
+    config = Config(
+        database_url="x",
+        langfuse_public_key="pk",
+        langfuse_secret_key="sk",
+        langfuse_release="abc123",
+        _env_file=None,
+    )
+    observability._start_client(config)
+    assert sent["release"] == "abc123"

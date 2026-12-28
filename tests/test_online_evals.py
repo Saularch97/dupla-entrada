@@ -179,4 +179,7 @@ def test_the_topic_of_the_question_is_a_score():
     assert ("intent", "out_of_scope", "CATEGORICAL") in [
         tuple(s) for s in scores_of(state)
     ]
-    assert "intent" not in [s.name for s in scores_of({"status": "answered"})]
+    for state in ({"status": "answered"}, {"status": "answered", "intent": ""}):
+        assert ("intent", "unknown", "CATEGORICAL") in [
+            tuple(s) for s in scores_of(state)
+        ]

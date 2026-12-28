@@ -18,8 +18,8 @@ class Score(NamedTuple):
 
 def scores_of(state: State) -> list[Score]:
     scores = [Score("status", state["status"], "CATEGORICAL")]
-    if state.get("intent"):  # the topic of the question, to filter traces by
-        scores.append(Score("intent", state["intent"], "CATEGORICAL"))
+    # the topic of the question, to filter traces by; "unknown" keeps a run without one findable
+    scores.append(Score("intent", state.get("intent") or "unknown", "CATEGORICAL"))
     if state["status"] == "refused" and state.get("refusal_reason"):
         scores.append(Score("refusal_reason", state["refusal_reason"], "CATEGORICAL"))
 
