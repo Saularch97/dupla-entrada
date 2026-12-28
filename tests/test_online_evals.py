@@ -18,6 +18,7 @@ def checked(**extra):
         "synth_attempts": 1,
         "final": False,
         "verdict": OK,
+        "intent": "numeric",
     } | extra
 
 
@@ -48,6 +49,7 @@ def by_name(state):
 def test_a_checked_answer_reports_status_verifier_and_retries():
     assert scores_of(checked()) == [
         Score("status", "answered", "CATEGORICAL"),
+        Score("intent", "numeric", "CATEGORICAL"),
         Score("verifier_passed", 1.0, "BOOLEAN"),
         Score("synth_retries", 0.0, "NUMERIC"),
     ]
@@ -62,22 +64,27 @@ def test_a_refusal_ignores_the_verdict_left_by_the_previous_turn():
     state = {
         "status": "refused",
         "refusal_reason": "quote",
+        "intent": "out_of_scope",
         "synth_attempts": 0,
         "verdict": OK,
     }
-    assert by_name(state) == {"status": "refused", "refusal_reason": "quote"}
+    assert by_name(state) == {
+        "status": "refused",
+        "intent": "out_of_scope",
+        "refusal_reason": "quote",
+    }
 
 
 def test_a_deterministic_message_is_not_counted_as_verified():
     state = checked(status="inconclusive", final=True)
-    assert by_name(state) == {"status": "inconclusive"}
+    assert by_name(state) == {"status": "inconclusive", "intent": "numeric"}
 
 
 def test_scores_go_to_the_trace_with_a_stable_id(monkeypatch):
     client = FakeClient()
     monkeypatch.setattr(langfuse, "get_client", lambda: client)
     record_scores([Handler()], checked())
-    assert [s["trace_id"] for s in client.sent] == ["abc"] * 3
+    assert [s["trace_id"] for s in client.sent] == ["abc"] * 4
     assert client.sent[0]["score_id"] == "abc-status"
 
 
