@@ -23,7 +23,9 @@
 
 Language models are good at wording and unreliable with figures. Dupla Entrada (*double entry*, as in bookkeeping) splits the job: the model decides **what was asked** and **how to say it**, while every number is read from the [CVM open data](https://dados.cvm.gov.br/) through parameterised queries.
 
-> Portfolio project, **not investment advice**. It can be wrong. It is not deployed yet.
+> Portfolio project, **not investment advice**. It can be wrong.
+
+**Try it live:** [dupla-entrada-production.up.railway.app](https://dupla-entrada-production.up.railway.app)
 
 ## Contents
 
@@ -293,8 +295,8 @@ Langfuse is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANG
 - **The verifier checks numbers, not meaning.** A figure quoted from a cited document passes if the digits are there. Text answers can misread what a date means or overstate a cause; these are guarded only by the prompt and a judge.
 - **Coverage.** Statements cover the companies in the CVM DFP files for FY2024 and FY2025. Documents cover 30 companies. Notes to the statements are out of scope. Some metrics do not apply to banks.
 - **Labels.** The routing, refusal, mixed and most judge labels were written by an AI assistant, not a domain expert. A separate set of 30 numeric values was checked against published statements and CVM filing files.
-- **Not deployed.** The Docker image exists and CI passes on GitHub, but there is no public URL yet.
-- **Not yet tried:** the web page in a real browser, the database on a managed host, and the write steps of the feedback loop against Langfuse.
+- **Hosting.** The app runs on Railway with the database on Neon. The database sleeps when idle and runs on a small server, so document questions can be slow.
+- **Not yet tried:** the web page in a real browser and the write steps of the feedback loop against Langfuse.
 - **OpenAI only.** An Anthropic adapter exists but is incomplete and does not work with the agent.
 - **Single process.** Rate limit, token budget and circuit breaker live in memory.
 
