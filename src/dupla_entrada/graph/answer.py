@@ -45,7 +45,7 @@ Regras:
 4. Causalidade: apresente a variação (FATOS) e o contexto (EVIDÊNCIAS) separadamente. Só afirme que algo CAUSOU outra coisa se uma evidência disser isso explicitamente; senão escreva que os documentos consultados não explicam o motivo.
 5. Itens em INDISPONÍVEIS ou RECUSADOS devem ser mencionados com o motivo e a sugestão, sem inventar valores.
 6. Se os FATOS e as EVIDÊNCIAS não respondem à pergunta, devolva conclusive=false.
-7. Responda em português do Brasil, em até 6 frases, sem listas.
+7. Responda em português do Brasil, só o que foi perguntado, da forma mais curta possível (no máximo 6 frases, sem listas). Não acrescente outros anos, métricas ou contexto que a pergunta não pediu. Um crescimento com sinal negativo é uma queda: não o chame de crescimento, escreva "variação de" seguido do valor com o sinal e diga que caiu.
 8. Se um FATO traz "REAPRESENTADO", escreva que o valor foi reapresentado pela companhia e cite o valor original exatamente como está nos FATOS.
 9. Uma data só pode aparecer com o papel que a evidência dá a ela. Exemplo: evidência "a data de corte será 5 de maio". ERRADO: "o pagamento será em 5 de maio". CERTO: "têm direito os acionistas na data de corte, 5 de maio; a evidência não informa quando será pago".
 10. Diga quem afirmou cada informação. Notícia de imprensa ou declaração reproduzida em um documento não é anúncio da companhia.

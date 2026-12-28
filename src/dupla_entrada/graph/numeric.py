@@ -11,6 +11,7 @@
 The LLM never sees the database and never writes a number: it only chooses what to fetch.
 """
 
+import re
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
@@ -62,15 +63,36 @@ def applicable(metric: str, plan_type: str) -> bool:
     )
 
 
-def expand(plan: Plan, default_years: dict[int, int]) -> list[PlanItem]:
+# "de 2024 para 2025", "entre 2024 e 2025"
+_SPAN = re.compile(
+    r"\b(?:de|entre)\s+(20\d\d)\s+(?:para|a|até|e)\s+(20\d\d)\b", re.IGNORECASE
+)
+
+
+def base_years(question: str) -> set[int]:
+    """The years a question names only as the starting point of a one-year growth."""
+    return {
+        int(start)
+        for start, end in _SPAN.findall(question)
+        if int(end) == int(start) + 1
+    }
+
+
+def expand(
+    plan: Plan, default_years: dict[int, int], question: str = ""
+) -> list[PlanItem]:
     """One PlanItem per (company, metric, year). No year given: the company's latest (`default_years`)."""
     items: list[PlanItem] = []
+    bases = base_years(question)
     for spec in plan.items:
         years = spec.fiscal_years or (
             [default_years[spec.cvm_code]] if spec.cvm_code in default_years else []
         )
         for metric in spec.metrics:
-            for year in years:
+            wanted = years
+            if metric == "yoy_growth":
+                wanted = [y for y in years if y not in bases] or years
+            for year in wanted:
                 item: PlanItem = {
                     "cvm_code": spec.cvm_code,
                     "metric": metric,
@@ -174,7 +196,7 @@ def plan_node(
         plan = llm.parse(PLAN_SYSTEM, user, Plan)
         defaults = {c: y for c in codes if (y := latest_year(c)) is not None}
         valid, rejected = validate_plan(
-            expand(plan, defaults), codes, plan_types(sorted(codes))
+            expand(plan, defaults, state["question"]), codes, plan_types(sorted(codes))
         )
         return {"plan": valid, "plan_rejected": rejected}
 

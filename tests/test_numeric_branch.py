@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+import pytest
 from data_guard import needs_data
 
 from dupla_entrada.evals.comparison import Case, build_cases, close, score
@@ -243,3 +244,31 @@ def test_real_database_comparison_matches_the_golden_values():
         pytest.skip("database is not up")
     assert Decimal(out["results"][0]["value"]) == Decimal(110605000000)
     assert latest_year(9512) == 2025
+
+
+@pytest.mark.parametrize(
+    ("question", "years", "expected"),
+    [
+        ("Qual o crescimento de patrimonio do Itau de 2024 para 2025?", [2024, 2025], [2025]),
+        ("Quanto cresceu o patrimônio entre 2024 e 2025?", [2024, 2025], [2025]),
+        ("Qual o crescimento do patrimônio em 2024 e em 2025?", [2024, 2025], [2024, 2025]),
+        ("Qual o crescimento de 2024 para 2025?", [2025], [2025]),
+    ],
+)  # fmt: skip
+def test_a_growth_from_one_year_to_the_next_is_computed_only_once(
+    question, years, expected
+):
+    plan = Plan(
+        items=[
+            PlanSpec(
+                cvm_code=19348,
+                metrics=["yoy_growth", "equity"],
+                fiscal_years=years,
+                base_metric="equity",
+            )
+        ]
+    )
+    items = expand(plan, {}, question)
+    assert [i["fiscal_year"] for i in items if i["metric"] == "yoy_growth"] == expected
+    # the other metrics keep every year named
+    assert [i["fiscal_year"] for i in items if i["metric"] == "equity"] == years
