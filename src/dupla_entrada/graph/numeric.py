@@ -71,12 +71,10 @@ _SPAN = re.compile(
 
 
 def base_years(question: str) -> set[int]:
-    """The years a question names only as the starting point of a one-year growth."""
-    return {
-        int(start or between)
-        for start, between, end in _SPAN.findall(question)
-        if int(end) == int(start or between) + 1
-    }
+    """The years a question names as the start, and never the end, of a one-year growth."""
+    spans = [(int(a or b), int(end)) for a, b, end in _SPAN.findall(question)]
+    one_year = {start for start, end in spans if end == start + 1}
+    return one_year - {end for _, end in spans}
 
 
 def expand(
@@ -92,7 +90,8 @@ def expand(
         for metric in spec.metrics:
             wanted = years
             if metric == "yoy_growth":
-                wanted = [y for y in years if y not in bases] or years
+                # a base year is dropped only if the growth it is the base of is in this spec
+                wanted = [y for y in years if not (y in bases and y + 1 in years)]
             for year in wanted:
                 item: PlanItem = {
                     "cvm_code": spec.cvm_code,

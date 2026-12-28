@@ -249,14 +249,30 @@ def test_real_database_comparison_matches_the_golden_values():
 @pytest.mark.parametrize(
     ("question", "years", "expected"),
     [
-        ("Qual o crescimento de patrimonio do Itau de 2024 para 2025?", [2024, 2025], [2025]),
+        (
+            "Qual o crescimento de patrimonio do Itau de 2024 para 2025?",
+            [2024, 2025],
+            [2025],
+        ),
         ("Quanto cresceu o patrimônio entre 2024 e 2025?", [2024, 2025], [2025]),
-        ("Qual o crescimento do patrimônio em 2024 e em 2025?", [2024, 2025], [2024, 2025]),
-        ("Qual o crescimento de 2024 para 2025?", [2025], [2025]),
-        ("Qual o crescimento de 2024 e 2025?", [2024, 2025], [2024, 2025]),
         ("Qual o crescimento de 2024 a 2025?", [2024, 2025], [2025]),
+        ("Qual o crescimento de 2024 até 2025?", [2024, 2025], [2025]),
+        (
+            "Qual o crescimento do patrimônio em 2024 e em 2025?",
+            [2024, 2025],
+            [2024, 2025],
+        ),
+        ("Qual o crescimento de 2024 e 2025?", [2024, 2025], [2024, 2025]),
+        (
+            "Qual o crescimento de 2023 para 2024 e de 2024 para 2025?",
+            [2023, 2024, 2025],
+            [2024, 2025],
+        ),
+        ("Qual o crescimento de 2022 para 2025?", [2022, 2025], [2022, 2025]),
+        ("Qual o crescimento de 2024 para 2025?", [2025], [2025]),
+        ("Quanto o patrimônio cresceu?", [], [2024]),
     ],
-)  # fmt: skip
+)
 def test_a_growth_from_one_year_to_the_next_is_computed_only_once(
     question, years, expected
 ):
@@ -270,7 +286,39 @@ def test_a_growth_from_one_year_to_the_next_is_computed_only_once(
             )
         ]
     )
-    items = expand(plan, {}, question)
+    items = expand(plan, {19348: 2024}, question)
     assert [i["fiscal_year"] for i in items if i["metric"] == "yoy_growth"] == expected
     # the other metrics keep every year named
-    assert [i["fiscal_year"] for i in items if i["metric"] == "equity"] == years
+    others = [i["fiscal_year"] for i in items if i["metric"] == "equity"]
+    assert others == (years or [2024])
+
+
+def test_a_span_for_one_company_does_not_drop_the_year_asked_for_another():
+    plan = Plan(
+        items=[
+            PlanSpec(cvm_code=1, metrics=["yoy_growth"], fiscal_years=[2024, 2025], base_metric="equity"),
+            PlanSpec(cvm_code=2, metrics=["yoy_growth"], fiscal_years=[2024], base_metric="equity"),
+        ]
+    )  # fmt: skip
+    items = expand(plan, {}, "De 2024 para 2025 no primeiro, e em 2024 no segundo?")
+    assert [(i["cvm_code"], i["fiscal_year"]) for i in items] == [(1, 2025), (2, 2024)]
+
+
+def test_plan_metrics_gives_the_question_to_expand():
+    plan = Plan(
+        items=[
+            PlanSpec(cvm_code=19348, metrics=["yoy_growth"], fiscal_years=[2024, 2025], base_metric="equity")
+        ]
+    )  # fmt: skip
+    node = plan_node(
+        FakeLLM([plan]),
+        lambda codes: {c: "bank" for c in codes},
+        lambda code: 2025,
+    )
+    out = node(
+        {
+            "question": "Crescimento do patrimônio de 2024 para 2025?",
+            "entities": [{"cvm_code": 19348, "name": "Itaú"}],
+        }
+    )
+    assert [i["fiscal_year"] for i in out["plan"]] == [2025]
