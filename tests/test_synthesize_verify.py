@@ -362,3 +362,11 @@ def test_a_made_up_marker_on_its_own_is_left_for_the_validation_to_reject():
 def test_the_message_says_sources_failed_when_there_was_no_usable_draft():
     assert safe_message({"reason": "invalid draft"}) == NO_SOURCES
     assert safe_message({"reason": "R$ 98,00 bilhões"}) == SAFE
+
+
+def test_a_zero_set_as_the_letter_o_in_the_filing_still_supports_the_number():
+    from dupla_entrada.verify.answer import verify_answer
+
+    cited = ["Alavancagem (dívida líquida/EBITDA): O,76x"]
+    assert verify_answer("A alavancagem era de 0,76x.", [], cited).ok
+    assert not verify_answer("A alavancagem era de 0,86x.", [], cited).ok

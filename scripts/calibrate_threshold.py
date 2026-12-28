@@ -62,7 +62,7 @@ def main() -> None:
         "| threshold | answerable kept | unanswerable refused |",
         "|---|---|---|",
     ]
-    for t in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7):
+    for t in (0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7):
         kept = sum(s >= t for s in a)
         refused = sum(s < t for s in u)
         lines.append(f"| {t} | {kept}/{len(a)} | {refused}/{len(u)} |")

@@ -16,7 +16,8 @@ _DIGITS = re.compile(r"\d[\d.,]*\d|\d")
 
 
 def _squash(text: str) -> str:
-    return re.sub(r"\s+", " ", text)
+    # slide PDFs sometimes set a zero as the letter O: "O,76x" means 0,76x
+    return re.sub(r"\s+", " ", re.sub(r"\bO(?=,\d)", "0", text))
 
 
 def quoted_in(number: CitedNumber, texts: Sequence[str]) -> bool:

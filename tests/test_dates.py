@@ -70,3 +70,15 @@ def test_an_answer_with_a_verified_figure_survives_conclusive_false_and_loses_th
     }
     out = synthesize_node(llm)(state)
     assert out["status"] == "answered" and out["draft"] == "O lucro foi R$ 1 bilhão."
+
+
+def test_an_abbreviated_month_in_the_filing_supports_the_payment_date():
+    cited = ["DIVIDENDOS 4T25: Pagamento a partir de 18 de mar. de 2026"]
+    assert (
+        unsupported_payment_dates("pagamento a partir de 18 de março de 2026", cited)
+        == []
+    )
+    assert (
+        unsupported_payment_dates("pagamento a partir de 18 de maio de 2026", cited)
+        != []
+    )

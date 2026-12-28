@@ -43,8 +43,19 @@ _RECORD_BEFORE = re.compile(
 _NOT_PAYMENT = re.compile(r"data de corte|record date", re.IGNORECASE)
 
 
+# "18 de mar. de 2026": filings abbreviate the month, and the dot would also end the sentence
+_SHORT_MONTH = re.compile(
+    r"(?<=\d de )(" + "|".join(m[:3] for m in _MONTHS) + r")\b\.?", re.IGNORECASE
+)
+
+
+def _full_months(text: str) -> str:
+    full = {m[:3]: m for m in _MONTHS}
+    return _SHORT_MONTH.sub(lambda found: full[found[1].lower()], text)
+
+
 def _sentences(text: str) -> list[str]:
-    return re.split(r"(?<=[.;])\s", re.sub(r"\s+", " ", text))
+    return re.split(r"(?<=[.;])\s", _full_months(re.sub(r"\s+", " ", text)))
 
 
 def _supports(sentence: str, day: str | None, month: str, year: str | None) -> bool:
