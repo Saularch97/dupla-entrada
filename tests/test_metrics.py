@@ -151,6 +151,20 @@ def test_eps_returns_one_account_per_class_in_code_order_and_skips_the_parent():
     ]  # by code, labels come from the data
 
 
+def test_eps_leaves_out_a_class_filed_as_zero_and_keeps_a_loss():
+    accounts = [
+        acc("3.99.01.01", "PNA", "0"),
+        acc("3.99.01.02", "ON", "-5.59"),
+    ]
+
+    assert [a.account_name for a in eps_selector(accounts)] == ["ON"]
+
+
+def test_eps_with_every_class_zero_is_not_available_never_zero():
+    with pytest.raises(AccountNotFound, match="not reported"):
+        eps_selector([acc("3.99.01.01", "ON", "0"), acc("3.99.01.02", "PN", "0.00")])
+
+
 def test_eps_without_classes_is_an_error():
     with pytest.raises(AccountNotFound):
         eps_selector(dre(("3.99.01", "Lucro Básico")))
@@ -551,7 +565,7 @@ def test_sync_definitions_is_idempotent_and_versioned(conn):
         "SELECT count(*), min(rule_version), max(rule_version) FROM metric_definition"
     ).fetchone()
     assert first == second == rows[0]
-    assert (rows[1], rows[2]) == (1, 1)
+    assert (rows[1], rows[2]) == (1, 2)  # eps is at version 2 (decision 60)
     assert (
         conn.execute(
             "SELECT 1 FROM metric_definition WHERE metric = 'net_margin' AND plan_type = 'bank'"
