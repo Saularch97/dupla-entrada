@@ -37,6 +37,6 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Empty on a comment event, so the action answers the comment instead.
-          prompt: ${{ github.event_name == 'pull_request' && format('Review pull request {0} of {1}. Read CLAUDE.md for the project rules (sections 6, 7 and 9); its mentor workflow does not apply to you. Look for bugs and broken rules, most serious first, each with the reason. Then list what is untested. Post line-specific findings as inline comments and one short summary comment. Write in English.', github.event.pull_request.number, github.repository) || '' }}
+          prompt: ${{ github.event_name == 'pull_request' && format('Review pull request {0} of {1}. Read REVIEW.md for the project rules. Look for bugs and broken rules, most serious first, each with the reason. Then list what is untested. Post line-specific findings as inline comments and one short summary comment. Write in English.', github.event.pull_request.number, github.repository) || '' }}
           claude_args: |
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
