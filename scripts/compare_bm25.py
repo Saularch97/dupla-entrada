@@ -18,7 +18,7 @@ from dupla_entrada.evals.retrieval import ContentQuestion, first_rank, summarise
 from dupla_entrada.rag.embed import VOYAGE_4, Embedder
 from dupla_entrada.rag.filters import Filters
 from dupla_entrada.rag.hybrid import configure_session, hybrid_search_sql
-from dupla_entrada.rag.lexical import bm25_stats, lexical_search
+from dupla_entrada.rag.lexical import lexical_search
 from dupla_entrada.rag.rerank import Reranker
 
 REPORT = Path("reports/bm25_comparison.md")
@@ -59,7 +59,6 @@ def main() -> None:
 
     with psycopg.connect(settings.database_url) as conn:
         configure_session(conn)
-        bm25_stats(conn)  # read once, outside the timings
         for company in (False, True):
             label = "company filter" if company else "no filter"
             lines += [

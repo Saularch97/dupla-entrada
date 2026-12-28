@@ -25,6 +25,7 @@ READABLE = [
     "chunk",
     "metric_definition",
     "lexeme_stat",
+    "chunk_stat",
     "ingest_run",
     "v_current_dfp_document",
     "v_current_audit_opinion",

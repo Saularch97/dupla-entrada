@@ -82,27 +82,17 @@ def bm25_term(
     return tf * (k1 + 1) / (tf + k1 * (1 - b + b * dl / avgdl))
 
 
-_corpus_stats: dict[str, tuple[int, float]] = {}
-
-
 def bm25_stats(conn: psycopg.Connection) -> tuple[int, float]:
-    """(number of chunks, average length in words). Read once per database: it scans `chunk`."""
-    key = conn.info.dsn
-    if key not in _corpus_stats:
-        n, avgdl = conn.execute(
-            """SELECT count(*), avg((SELECT sum(cardinality(u.positions)) FROM unnest(tsv) u))::float8
-               FROM chunk"""
-        ).fetchone()
-        if not n:
-            return 0, 1.0  # nothing indexed yet: do not remember that
-        _corpus_stats[key] = (n, avgdl)
-    return _corpus_stats[key]
+    """(number of chunks, average length in words), as stored by `refresh_lexeme_stat()`."""
+    row = conn.execute("SELECT n, avgdl FROM chunk_stat").fetchone()
+    return row if row else (0, 1.0)  # never refreshed: nothing indexed yet
 
 
 def bm25_sql(where: str, limit: str = "k") -> str:
     """Candidates come from the GIN index (any query word); BM25 orders them.
 
-    Document frequencies come from `lexeme_stat` (a snapshot: refresh it after indexing).
+    Document frequencies come from `lexeme_stat` and the lengths from `chunk_stat`: both are
+    snapshots, so refresh them after indexing.
     """
     return f"""
         WITH terms AS (
