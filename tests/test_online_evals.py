@@ -172,3 +172,11 @@ def test_a_numeric_answer_records_no_judge_input(monkeypatch):
     monkeypatch.setattr(langfuse, "get_client", lambda: client)
     record_scores([Handler()], textual(intent="numeric"))
     assert client.observations == []
+
+
+def test_the_topic_of_the_question_is_a_score():
+    state = {"status": "refused", "intent": "out_of_scope"}
+    assert ("intent", "out_of_scope", "CATEGORICAL") in [
+        tuple(s) for s in scores_of(state)
+    ]
+    assert "intent" not in [s.name for s in scores_of({"status": "answered"})]

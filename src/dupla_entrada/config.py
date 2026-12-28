@@ -25,6 +25,11 @@ class Config(BaseSettings):
     )
     # keeps production traces and scores apart from local runs; the deploy sets "production"
     langfuse_tracing_environment: str = "development"
+    # the code version written on each trace; Railway sets RAILWAY_GIT_COMMIT_SHA on each deploy
+    langfuse_release: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("langfuse_release", "railway_git_commit_sha"),
+    )
     voyage_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

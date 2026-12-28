@@ -121,3 +121,11 @@ async def test_the_api_gives_every_run_its_own_tracing_handlers():
 
     assert len(made) == 2 and made[0] is not made[1]
     assert all(r.chains for r in made)  # the graph really ran with that handler
+
+
+def test_the_release_is_the_deployed_commit(monkeypatch):
+    monkeypatch.delenv("LANGFUSE_RELEASE", raising=False)
+    monkeypatch.delenv("RAILWAY_GIT_COMMIT_SHA", raising=False)
+    assert Config(database_url="x", _env_file=None).langfuse_release is None
+    monkeypatch.setenv("RAILWAY_GIT_COMMIT_SHA", "abc123")
+    assert Config(database_url="x", _env_file=None).langfuse_release == "abc123"
