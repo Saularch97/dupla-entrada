@@ -10,10 +10,16 @@ import pytest
 
 from dupla_entrada.config import settings
 from dupla_entrada.rag.filters import Filters
-from dupla_entrada.rag.lexical import build_sql, lexical_search
+from dupla_entrada.rag.lexical import bm25_stats, build_sql, lexical_search
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
-MIGRATIONS = ("010_chunk.sql", "011_chunk_tsv.sql", "012_lexeme_stat.sql")
+MIGRATIONS = (
+    "010_chunk.sql",
+    "011_chunk_tsv.sql",
+    "012_lexeme_stat.sql",
+    "014_chunk_metadata_index.sql",
+    "015_chunk_stat.sql",
+)
 
 
 # --- pure logic ---------------------------------------------------------------
@@ -154,3 +160,24 @@ def test_rare_query_escapes_quotes_and_backslashes(conn):
     refresh(conn)
     # unknown lexemes count as rare; the quoted tsquery must still parse
     assert lexical_search(conn, "d'agua \\\\ it's", match="rare") == []
+
+
+def test_bm25_reads_the_stored_lengths_and_sees_new_chunks_only_after_a_refresh(conn):
+    add(conn, "a", "recompra de ações")
+    add(conn, "b", "recompra")
+    conn.execute("SELECT refresh_lexeme_stat()")
+    n, avgdl = bm25_stats(conn)
+    assert n == 2 and avgdl == 1.5  # "de" is a stop word: 2 words and 1 word
+    add(conn, "c", "dividendos")
+    assert bm25_stats(conn) == (2, 1.5)
+    conn.execute("SELECT refresh_lexeme_stat()")
+    assert bm25_stats(conn)[0] == 3
+
+
+def test_bm25_finds_only_the_filtered_company_and_ranks_the_shorter_match_first(conn):
+    add(conn, "long", "recompra " + "outras palavras sobre governança " * 20)
+    add(conn, "short", "programa de recompra")
+    add(conn, "other", "programa de recompra", cvm_code=2)
+    conn.execute("SELECT refresh_lexeme_stat()")
+    hits = lexical_search(conn, "recompra", Filters(cvm_code=1), 10, "bm25")
+    assert ids(hits) == ["short", "long"]
