@@ -30,6 +30,10 @@ SAFE = (
     "Não consegui verificar os números desta resposta contra os dados da CVM, por isso não vou "
     "apresentá-los. Tente reformular a pergunta ou pedir uma métrica de cada vez."
 )
+NO_SOURCES = (
+    "Não consegui montar uma resposta com fontes confirmadas, por isso não vou apresentá-la. "
+    "Tente reformular a pergunta."
+)
 SOURCE = "Fonte: CVM"
 
 SYSTEM = """Você responde perguntas sobre empresas listadas na bolsa brasileira.
@@ -135,6 +139,28 @@ def build_user_prompt(state: State) -> str:
     return "\n\n".join(parts)
 
 
+def drop_stray_markers(answer: Answer, evidence_numbers: set[int]) -> Answer:
+    """Remove a source number the model made up, only when a real one sits right beside it.
+
+    "[4][6]" with 5 passages becomes "[4]": the claim keeps a real source. A made-up number on
+    its own is left in place, so `validate_answer` still rejects the answer.
+    """
+
+    def keep_real(group: re.Match[str]) -> str:
+        real = [
+            n for n in re.findall(r"\d+", group.group()) if int(n) in evidence_numbers
+        ]
+        return "".join(f"[{n}]" for n in real) if real else group.group()
+
+    cited = [n for n in answer.citations if n in evidence_numbers]
+    return answer.model_copy(
+        update={
+            "answer": re.sub(r"\[\d+\](?: ?\[\d+\])+", keep_real, answer.answer),
+            "citations": cited or answer.citations,
+        }
+    )
+
+
 def validate_answer(answer: Answer, evidence_numbers: set[int]) -> str:
     """ "" when valid. A citation must be a number we sent; with evidence on the table at least one is expected."""
     if not answer.conclusive:
@@ -237,6 +263,7 @@ def synthesize_node(llm):
                     "answer": re.sub(r"\s*\[\d+\]", "", answer.answer),
                 }
             )
+        answer = drop_stray_markers(answer, numbers)
         problem = validate_answer(answer, numbers)
         if problem:
             return {
@@ -341,12 +368,17 @@ def sources_of(state: State) -> list[dict]:
     return out
 
 
+def safe_message(verdict: dict) -> str:
+    """Say what really failed: an unusable draft is not a number that did not match."""
+    return NO_SOURCES if verdict.get("reason") == "invalid draft" else SAFE
+
+
 def respond_node(source_line: "str | Callable[[], str]" = SOURCE):
     def respond(state: State) -> dict:
         if not state["verdict"]["ok"]:
             return {
                 "status": "unverified",
-                "answer": f"{SAFE}\n\n{line_of(source_line)}",
+                "answer": f"{safe_message(state['verdict'])}\n\n{line_of(source_line)}",
                 "citations": [],
                 "sources": [],
             }

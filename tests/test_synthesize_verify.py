@@ -7,12 +7,15 @@ import pytest
 from langgraph.errors import GraphRecursionError
 
 from dupla_entrada.graph.answer import (
+    NO_SOURCES,
     SAFE,
     SYSTEM,
     build_user_prompt,
     deterministic_failure,
+    drop_stray_markers,
     refuse_node,
     respond_node,
+    safe_message,
     synthesize_node,
     validate_answer,
     verify_node,
@@ -337,3 +340,25 @@ def test_system_prompt_keeps_the_role_of_dates_and_attributes_statements():
     """j31: a "data de corte" became a payment date and a press report became a company announcement."""
     assert "o papel que a evidência dá a ela" in SYSTEM
     assert "Diga quem afirmou" in SYSTEM
+
+
+def reply(text, citations):
+    return Answer(conclusive=True, answer=text, citations=citations)
+
+
+def test_a_made_up_marker_beside_a_real_one_is_removed():
+    fixed = drop_stray_markers(
+        reply("Novo programa [4][6]. Outro [6] [2].", [2, 4, 6]), {1, 2, 4}
+    )
+    assert fixed.answer == "Novo programa [4]. Outro [2]."
+    assert fixed.citations == [2, 4]
+
+
+def test_a_made_up_marker_on_its_own_is_left_for_the_validation_to_reject():
+    fixed = drop_stray_markers(reply("Aprovado [6]. Depois [6][7].", [6]), {1})
+    assert fixed.answer == "Aprovado [6]. Depois [6][7]." and fixed.citations == [6]
+
+
+def test_the_message_says_sources_failed_when_there_was_no_usable_draft():
+    assert safe_message({"reason": "invalid draft"}) == NO_SOURCES
+    assert safe_message({"reason": "R$ 98,00 bilhões"}) == SAFE
