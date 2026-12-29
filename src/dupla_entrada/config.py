@@ -25,12 +25,19 @@ class Config(BaseSettings):
     )
     # keeps production traces and scores apart from local runs; the deploy sets "production"
     langfuse_tracing_environment: str = "development"
+    langfuse_release: str | None = None  # set it to override the commit below
+    railway_git_commit_sha: str | None = None  # set by Railway on a deploy
     voyage_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     generation_provider: str = "openai"  # "openai" or "anthropic"
     generation_model: str = ""  # empty: use the provider default below
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def release(self) -> str | None:
+        """The code version written on each trace. An empty variable counts as unset."""
+        return self.langfuse_release or self.railway_git_commit_sha or None
 
     @property
     def tools_database_url(self) -> str:

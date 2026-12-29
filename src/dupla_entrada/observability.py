@@ -50,6 +50,7 @@ def _start_client(config: Config) -> None:
         secret_key=config.langfuse_secret_key.get_secret_value(),
         host=config.langfuse_host,
         environment=config.langfuse_tracing_environment,
+        release=config.release,
     )
     _client_started = True
 
