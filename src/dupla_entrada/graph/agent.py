@@ -19,6 +19,7 @@ from dupla_entrada.graph.answer import (
 from dupla_entrada.graph.build import build_graph
 from dupla_entrada.graph.classify import DEFAULT_PROMPT, classify_node
 from dupla_entrada.graph.coverage import coverage_node, db_coverage_reader
+from dupla_entrada.graph.gate import Gate
 from dupla_entrada.graph.numeric import (
     db_tools,
     get_metric_node,
@@ -40,10 +41,12 @@ def build_agent(
     store: BaseStore | None = None,
     prompt: str = DEFAULT_PROMPT,
     source_line: "str | Callable[[], str]" = "Fonte: CVM",
+    gate: Gate | None = None,
+    gate_threshold: float = 0.9,
 ) -> CompiledStateGraph:
     run_tool, plan_types, latest_year = db_tools(database_url)
     nodes = {
-        "classify": classify_node(llm, prompt),
+        "classify": classify_node(llm, prompt, gate, gate_threshold),
         "resolve_company": resolve_node(db_resolver(database_url)),
         "plan_metrics": plan_node(llm, plan_types, latest_year),
         "get_metric": get_metric_node(run_tool),

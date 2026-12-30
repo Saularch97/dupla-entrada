@@ -3,13 +3,15 @@
 The LLM only LABELS the question (intent, which companies and years it names). Everything that
 follows is code: `after_classify` and `route` in `build.py` are pure functions of the label. An
 `out_of_scope` question never reaches a tool. Two prompt wordings exist so the choice is measured
-(`scripts/eval_routing.py`), not assumed.
+(`scripts/eval_routing.py`), not assumed. With a `gate` (graph/gate.py), Jev runs in parallel
+and may refuse first (`scripts/eval_gate.py`).
 """
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from dupla_entrada.graph.gate import Gate, run_gated
 from dupla_entrada.graph.state import State
 
 Reason = Literal["investment_advice", "quote", "other"]
@@ -54,16 +56,36 @@ PROMPTS = {
 DEFAULT_PROMPT = "v1"
 
 
-def classify_node(llm, prompt: str = DEFAULT_PROMPT):
+def user_text(state: State) -> str:
+    """What is sent to the model (and to the gate): the question, plus who was discussed."""
+    previous = state.get("last_entities") or []
+    user = state["question"]
+    if previous:  # a follow-up like "e o patrimônio?" names no company: tell the model who was discussed
+        names = ", ".join(e["name"] for e in previous)
+        user += f"\n\n(Contexto da conversa: empresas anteriores: {names}; anos: {state.get('last_fiscal_years') or 'nenhum'}.)"
+    return user
+
+
+def classify_node(
+    llm, prompt: str = DEFAULT_PROMPT, gate: Gate | None = None, threshold: float = 0.9
+):
     system = PROMPTS[prompt]
 
     def classify(state: State) -> dict:
-        previous = state.get("last_entities") or []
-        user = state["question"]
-        if previous:  # a follow-up like "e o patrimônio?" names no company: tell the model who was discussed
-            names = ", ".join(e["name"] for e in previous)
-            user += f"\n\n(Contexto da conversa: empresas anteriores: {names}; anos: {state.get('last_fiscal_years') or 'nenhum'}.)"
-        result = llm.parse(system, user, Classification)
+        user = user_text(state)
+        if gate is None:
+            result = llm.parse(system, user, Classification)
+        else:
+            result, refused = run_gated(
+                lambda: llm.parse(system, user, Classification), gate, user, threshold
+            )
+            if refused:  # companies and years are never read on a refusal
+                return {
+                    "intent": "out_of_scope",
+                    "refusal_reason": refused.refusal_reason,
+                    "company_texts": [],
+                    "fiscal_years": [],
+                }
         return {
             "intent": result.intent,
             "refusal_reason": result.refusal_reason
