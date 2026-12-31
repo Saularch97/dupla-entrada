@@ -271,6 +271,7 @@ def production_backend() -> Backend:
     from dupla_entrada.config import settings
     from dupla_entrada.freshness import freshness_line
     from dupla_entrada.graph.agent import build_agent
+    from dupla_entrada.graph.gate import make_gate
     from dupla_entrada.graph.persist import persistence
     from dupla_entrada.graph.resolve import db_resolver
     from dupla_entrada.observability import flush_tracing, tracing_callbacks
@@ -298,6 +299,10 @@ def production_backend() -> Backend:
         saver,
         store,
         source_line=freshness_line(settings.tools_database_url),
+        gate=make_gate(
+            key(settings.typesafe_api_key), key(settings.ai_gateway_api_key)
+        ),
+        gate_threshold=settings.jev_threshold,
     )
 
     def close() -> None:

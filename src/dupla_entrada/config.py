@@ -32,6 +32,10 @@ class Config(BaseSettings):
     openai_api_key: SecretStr | None = None
     generation_provider: str = "openai"  # "openai" or "anthropic"
     generation_model: str = ""  # empty: use the provider default below
+    # Jev gate in `classify` (graph/gate.py): off unless one of the two keys is set
+    typesafe_api_key: SecretStr | None = None
+    ai_gateway_api_key: SecretStr | None = None
+    jev_threshold: float = 0.9  # P(out_of_scope) needed to refuse; tuned on dev
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
