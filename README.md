@@ -231,6 +231,27 @@ graph TD;
 ```
 <!-- graph:end -->
 
+### Inside `classify`
+
+`classify` makes one LLM call that labels the question. An **optional** gate, off unless a Jev key is set, runs [TypeSafe's Jev](https://docs.typesafe.ai/introduction/quickstart) in parallel so that out-of-scope questions are refused sooner.
+
+```mermaid
+flowchart TD
+    Q["question (+ previous companies and years)"] --> S{gate configured?}
+    S -- no --> ONLY[LLM only] --> OUT
+    S -- yes --> FORK["submit both at the same time"]
+    FORK --> LLM["LLM: intent, reason, companies, years"]
+    FORK --> JEV["Jev: P(intent), reason"]
+    LLM --> FIRST{"which finishes first?"}
+    JEV --> FIRST
+    FIRST -- LLM --> OUT["LLM result decides the route"]
+    FIRST -- Jev --> CHECK{"out_of_scope and P >= 0.9?"}
+    CHECK -- yes --> REFUSE["refuse at once (LLM call abandoned, still billed)"]
+    CHECK -- "no, or Jev failed" --> WAIT[wait for the LLM] --> OUT
+```
+
+On 54 hard dev questions the gate cut the median refusal time from 1.39 s to 0.23 s. It did not change accuracy (96.3%) or lower cost, and the user's question also goes to the Jev provider. Details: [`reports/gate_dev.md`](reports/gate_dev.md).
+
 ### Stack
 
 Python 3.13 · `uv` · LangGraph · Postgres 16 + pgvector · psycopg 3 · Pydantic v2 · FastAPI · OpenAI (`gpt-4.1-mini`) · Voyage AI (embeddings and reranker) · Langfuse · pytest · ruff · Docker
