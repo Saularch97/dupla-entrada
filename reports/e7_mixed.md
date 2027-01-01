@@ -13,18 +13,11 @@
 
 | questions | right | said the opposite | a quarter given as the cause of the year |
 |---|---|---|---|
-| why it changed, the companies above | 10/10 | 0 | 1 |
+| why it changed, the companies above | 10/10 | 0 | 0 |
 | why it changed, other companies | 18/18 | 0 | 0 |
 | the question assumes the wrong direction | 10/10 | 0 | 0 |
 
 ## Cases that failed a check
-
-### Por que o lucro líquido da Localiza mudou em 2025?
-direction: expected up, stated up, quarter as cause True
-
-O lucro líquido da Localiza aumentou de R$ 1,81 bilhões em 2024 para R$ 1,87 bilhões em 2025 no escopo consolidado. Esse aumento ocorreu apesar do impacto negativo do IPI Verde no montante de R$ 929 milhões (R$ 613 milhões após impostos) e da baixa do prejuízo fiscal da Locamerica no valor de R$ 937 milhões (não caixa). A receita líquida consolidada cresceu 12,1% em 2025, alcançando R$ 41,8 bilhões, e o EBITDA expandiu 15,4%, chegando a R$ 13,8 bilhões, refletindo recomposição de tarifas, ganhos de produtividade e gestão eficiente de custos. O EBIT consolidado subiu para R$ 7,8 bilhões em 2025, um avanço de 17,8% em relação a 2024. A gestão eficiente de receita e custos contribuiu para a ampliação da geração de caixa no negócio de aluguel, mesmo com a antecipação do pagamento de montadoras em cerca de R$ 2,2 bilhões no 4T25. Portanto, o lucro líquido aumentou devido à melhora operacional e financeira da companhia, compensando os efeitos fiscais mencionados [1][2][3][4][5].
-
-Fonte: CVM
 
 
 ## Reading (written by Claude, 2027-01-01): annual results searched first (decision 69)

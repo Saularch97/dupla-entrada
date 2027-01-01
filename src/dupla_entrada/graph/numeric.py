@@ -20,6 +20,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from dupla_entrada.graph.change import add_comparison
+from dupla_entrada.graph.profit_parts import add_profit_parts
 from dupla_entrada.graph.state import MetricOutcome, PlanItem, State
 from dupla_entrada.metrics.definitions import (
     DEFINITIONS,
@@ -202,7 +203,9 @@ def plan_node(
             expand(plan, defaults, state["question"]), codes, types
         )
         # the user did not ask for these: one that does not apply is dropped without a reason
-        extra, _ = validate_plan(add_comparison(valid, state["question"]), codes, types)
+        added = add_comparison(valid, state["question"])
+        added += add_profit_parts(valid, state["question"])
+        extra, _ = validate_plan(added, codes, types)
         valid += extra
         return {"plan": valid, "plan_rejected": rejected}
 
