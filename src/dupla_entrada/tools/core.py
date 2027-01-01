@@ -92,14 +92,26 @@ def resolve_company(conn: psycopg.Connection, text: str) -> ResolveResponse:
 
 
 def fiscal_year_end_of(
-    conn: psycopg.Connection, cvm_code: int, fiscal_year: int
+    conn: psycopg.Connection,
+    cvm_code: int,
+    fiscal_year: int,
+    previous_column: bool = False,
 ) -> date:
-    """RN-05: "year X" is the fiscal year that ENDS in X, whatever month that is."""
+    """RN-05: "year X" is the fiscal year that ENDS in X, whatever month that is.
+
+    `previous_column`: also accept a year with no filing of its own, which the next filing carries."""
     plan_type_of(conn, cvm_code)  # CompanyNotFound if unknown
     row = conn.execute(
         "SELECT max(ref_date) FROM v_current_dfp_document WHERE cvm_code = %s AND extract(year FROM ref_date) = %s",
         (cvm_code, fiscal_year),
     ).fetchone()
+    if previous_column and (row is None or row[0] is None):
+        row = conn.execute(
+            """SELECT max(a.fiscal_year_end) FROM v_current_dfp_document d
+               JOIN dfp_account a ON (a.cvm_code, a.ref_date, a.version) = (d.cvm_code, d.ref_date, d.version)
+               WHERE d.cvm_code = %s AND a.period_order = 'previous' AND extract(year FROM a.fiscal_year_end) = %s""",
+            (cvm_code, fiscal_year),
+        ).fetchone()
     if row is None or row[0] is None:
         raise PeriodNotFound(
             f"no fiscal year ending in {fiscal_year} for cvm_code {cvm_code}"
@@ -135,12 +147,14 @@ def get_metric(
     fiscal_year: int,
     scope: Scope | None = None,
     base_metric: MetricName | None = None,
+    previous_column: bool = False,
 ) -> MetricResponse:
     """A metric of a company for the fiscal year ending in `fiscal_year`, with provenance.
 
     `scope` None means consolidated, falling back to individual. `base_metric` only for yoy_growth.
+    `previous_column`: see `fiscal_year_end_of`; for comparisons, not for a year the user asks about.
     """
-    ref_date = fiscal_year_end_of(conn, cvm_code, fiscal_year)
+    ref_date = fiscal_year_end_of(conn, cvm_code, fiscal_year, previous_column)
     scope_value = scope.value if scope else None
     if metric is MetricName.EPS:
         values = calculate_eps(conn, cvm_code, ref_date, scope_value)

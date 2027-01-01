@@ -20,6 +20,7 @@ from dupla_entrada.graph.textual import (
     build_evidence_dicts,
     db_textual_subgraph,
     grade,
+    search_text,
     textual_subgraph,
 )
 from dupla_entrada.rag.hybrid import Result
@@ -197,6 +198,14 @@ def test_a_change_question_ranks_annual_passages_and_drops_the_quarter_and_the_c
 def test_other_questions_keep_the_first_search(question):
     calls = []
     assert run_change(question, calls) == ["c1", "c2"] and calls == []
+
+
+def test_a_question_about_the_change_of_the_debt_searches_in_the_words_of_the_filings():
+    text = search_text("Por que a dívida da WEG mudou em 2024?", ["WEG SA"], [2024])
+    assert text.startswith("Endividamento da WEG SA em 2024: dívida bruta")
+    for same in ("Por que o lucro mudou em 2024?", "Qual a dívida bruta em 2024?",
+                 "Por que a dívida caiu no 1T25?"):  # fmt: skip
+        assert search_text(same, ["WEG SA"], [2024]) == same
 
 
 def test_without_a_fiscal_year_in_the_database_the_first_search_is_kept():

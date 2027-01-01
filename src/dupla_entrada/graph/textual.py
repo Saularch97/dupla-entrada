@@ -32,6 +32,7 @@ from dupla_entrada.verify.injection import looks_like_injection
 AUDIT_WORDS = re.compile(
     r"\b(auditor\w*|parecer|ressalva\w*|opini[aã]o)\b", re.IGNORECASE
 )
+_DEBT = re.compile(r"\bd[ií]vidas?\b|\bendividamento\b", re.IGNORECASE)
 _ALIKE = 300  # letters and digits compared to call two passages the same
 OPINION_PT = {
     "unqualified": "SEM RESSALVA (opinião não modificada)",
@@ -109,6 +110,19 @@ def audit_fact(report: dict) -> dict:
     }
 
 
+def search_text(question: str, companies: list[str], years: list[int]) -> str:
+    """What to search for. Filings have a section on debt, but a question about its change scored below
+    the threshold (decision 71): ask for that section in the words the filings use."""
+    if not (asks_about_the_year(question) and _DEBT.search(question)):
+        return question
+    of = f" da {' e da '.join(companies)}" if companies else ""
+    when = f" em {' e '.join(map(str, years))}" if years else ""
+    return (
+        f"Endividamento{of}{when}: dívida bruta, empréstimos e financiamentos, "
+        "debêntures, captações e amortizações no ano"
+    )
+
+
 def annual_candidates(
     found: list[Result], annual: list[Result], year_ends: set[date]
 ) -> list[Result]:
@@ -137,19 +151,23 @@ def textual_subgraph(
     it is used only for a question about the change of a year. `find_candidates(question, cvm_codes)`, `rerank(question, candidates)` and `audit(cvm_code, year)`
     are injected, so the subgraph runs in tests without a database or an API key."""
 
+    def text_of(state: TextState) -> str:
+        names = [e["name"] for e in state.get("entities", []) if e.get("name")]
+        return search_text(state["question"], names, state.get("fiscal_years") or [])
+
     def retrieve(state: TextState) -> dict:
         codes = [e["cvm_code"] for e in state.get("entities", [])]
         found = find_candidates(state["question"], codes)
         if find_annual is not None and codes and asks_about_the_year(state["question"]):
             years = state.get("fiscal_years") or []
-            annual, year_ends = find_annual(state["question"], codes, years)
+            annual, year_ends = find_annual(text_of(state), codes, years)
             if year_ends:
                 found = annual_candidates(found, annual, year_ends)
         return {"candidates": [asdict(r) for r in found]}
 
     def rerank_node(state: TextState) -> dict:
         candidates = [Result(**c) for c in state["candidates"]]
-        ranked = rerank(state["question"], candidates) if candidates else []
+        ranked = rerank(text_of(state), candidates) if candidates else []
         return {
             "reranked": [
                 {**asdict(r.result), "score": r.score, "prior_rank": r.prior_rank}

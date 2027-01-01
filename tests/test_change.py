@@ -24,16 +24,22 @@ from dupla_entrada.graph.change import (
     change_lines,
     direction,
     next_quarter_end,
+    usable_for_year,
     visible,
     without_quarters,
     year_evidence,
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.numeric import Plan, PlanSpec, plan_node
-from dupla_entrada.graph.profit_parts import PARTS
 from dupla_entrada.rag.generate import Answer
 
 WHY = "Por que o lucro da Suzano mudou em 2025?"
+PROFIT = (
+    "operating_result",
+    "financial_result",
+    "income_tax",
+    "discontinued_operations",
+)
 
 
 @pytest.mark.parametrize(
@@ -87,7 +93,7 @@ def test_plan_metrics_adds_valid_items_and_hides_the_ones_that_do_not_apply():
         ("net_income", 2025),
         ("net_income", 2024),
         ("yoy_growth", 2025),
-        *((part, year) for year in (2025, 2024) for part in PARTS),
+        *((part, year) for year in (2025, 2024) for part in PROFIT),
     ]
     rejected = plan("financial_intermediation_income")
     assert rejected["plan"] == [] and len(rejected["plan_rejected"]) == 1
@@ -281,6 +287,14 @@ def test_the_answer_is_verified_against_the_original_passage():
     assert "No 4T25 caiu" not in llm.prompts[0]
     assert state["evidence"][0]["text"] == original
     assert verify_node({**state, **out, "numeric_results": []})["verdict"]["ok"]
+
+
+def test_a_notice_from_after_the_next_year_does_not_explain_this_one():
+    """Vale: a notice of April 2026 was given as the cause of the debt of 2024."""
+    notices = [passage(n, d, category="Comunicado ao Mercado", text="emitiu dívida") for n, d in
+               ((1, "2024-06-01"), (2, "2025-12-31"), (3, "2026-01-02"), (4, None))]  # fmt: skip
+    usable = usable_for_year(notices, {date(2024, 12, 31)})
+    assert [e["n"] for e in usable] == [1, 2, 4]
 
 
 @pytest.mark.parametrize(

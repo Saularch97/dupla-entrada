@@ -20,7 +20,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from dupla_entrada.graph.change import add_comparison
-from dupla_entrada.graph.profit_parts import add_profit_parts
+from dupla_entrada.graph.change_parts import add_parts
 from dupla_entrada.graph.state import MetricOutcome, PlanItem, State
 from dupla_entrada.metrics.definitions import (
     DEFINITIONS,
@@ -204,7 +204,7 @@ def plan_node(
         )
         # the user did not ask for these: one that does not apply is dropped without a reason
         added = add_comparison(valid, state["question"])
-        added += add_profit_parts(valid, state["question"])
+        added += add_parts(valid, state["question"])
         extra, _ = validate_plan(added, codes, types)
         valid += extra
         return {"plan": valid, "plan_rejected": rejected}
@@ -213,7 +213,8 @@ def plan_node(
 
 
 def get_metric_node(run_tool: Callable[..., dict]):
-    """`run_tool(cvm_code, metric, fiscal_year, base_metric)` returns the tool JSON (result or ToolError)."""
+    """`run_tool(cvm_code, metric, fiscal_year, base_metric)` returns the tool JSON (result or ToolError).
+    An `auto` item also passes `previous_column=True`."""
 
     def get_metric(payload: dict) -> dict:
         request = payload["request"]
@@ -230,12 +231,15 @@ def get_metric_node(run_tool: Callable[..., dict]):
                     }
                 ]
             }
+        # the year before the first filing exists only in that filing's previous-year column
+        extra = {"previous_column": True} if request.get("auto") else {}
         try:
             out = run_tool(
                 request["cvm_code"],
                 request["metric"],
                 request["fiscal_year"],
                 request.get("base_metric"),
+                **extra,
             )
         except Exception as error:  # noqa: BLE001  one item must never take the others down
             out = {"error": str(error), "type": type(error).__name__}
@@ -265,7 +269,11 @@ def db_tools(database_url: str):
     from dupla_entrada.tools.schemas import MetricName
 
     def run_tool(
-        cvm_code: int, metric: str, fiscal_year: int, base_metric: str | None
+        cvm_code: int,
+        metric: str,
+        fiscal_year: int,
+        base_metric: str | None,
+        previous_column: bool = False,
     ) -> dict:
         with psycopg.connect(database_url) as conn:
             return tool(
@@ -275,6 +283,7 @@ def db_tools(database_url: str):
                 fiscal_year,
                 None,
                 MetricName(base_metric) if base_metric else None,
+                previous_column,
             )
 
     def plan_types(codes: list[int]) -> dict[int, str]:
