@@ -72,8 +72,15 @@ def build_evidence_dicts(
     ]
     passages = build_evidence(wrapped, top)
     items = [dict(a) for a in audit_facts] + [
-        {"chunk_id": e.chunk_id, "text": e.text, "link": e.link, "label": e.label}
-        for e in passages
+        {
+            "chunk_id": e.chunk_id,
+            "text": e.text,
+            "link": e.link,
+            "label": e.label,
+            "category": r["metadata"].get("category"),
+            "ref_date": r["metadata"].get("ref_date"),
+        }
+        for e, r in zip(passages, reranked, strict=False)
     ]
     return [{"n": i, **item} for i, item in enumerate(items, start=1)]
 

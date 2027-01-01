@@ -13,7 +13,14 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
-from dupla_entrada.graph.change import CHANGE_RULES, change_lines, is_auto, visible
+from dupla_entrada.graph.change import (
+    CHANGE_REMINDER,
+    CHANGE_RULES,
+    change_lines,
+    is_auto,
+    visible,
+    year_evidence,
+)
 from dupla_entrada.graph.state import MetricOutcome, State
 from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
 from dupla_entrada.tools.schemas import NumericResult
@@ -136,6 +143,8 @@ def build_user_prompt(state: State) -> str:
             + "\n".join(f"- {w}" for w in state["sanity_warnings"])
         )
     parts.append("EVIDÊNCIAS:\n" + (evidence or "(nenhuma)"))
+    if changes:
+        parts.append(CHANGE_REMINDER)
     if state.get("feedback"):
         parts.append(
             "CORREÇÃO: a versão anterior foi recusada. " + " ".join(state["feedback"])
@@ -250,7 +259,13 @@ def synthesize_node(llm):
                 "status": status,
                 "refusal_reason": reason,
             }
-        answer = llm.parse(SYSTEM, build_user_prompt(state), Answer)
+        evidence = year_evidence(
+            state.get("evidence", []),
+            state.get("numeric_results", []),
+            state["question"],
+        )
+        prompt = build_user_prompt({**state, "evidence": evidence})
+        answer = llm.parse(SYSTEM, prompt, Answer)
         # the prompt's section names are not citations
         answer = answer.model_copy(
             update={
@@ -262,7 +277,7 @@ def synthesize_node(llm):
             o.get("result") for o in state.get("numeric_results", [])
         ):
             answer = answer.model_copy(update={"conclusive": True})
-        numbers = {e["n"] for e in state.get("evidence", [])}
+        numbers = {e["n"] for e in evidence}
         if not numbers:  # nothing to cite: a stray [1] is noise from the model, not an error to retry
             answer = answer.model_copy(
                 update={
@@ -289,7 +304,7 @@ def synthesize_node(llm):
                 "final": True,
                 "status": "inconclusive",
             }
-        by_n = {e["n"]: e for e in state.get("evidence", [])}
+        by_n = {e["n"]: e for e in evidence}
         cited = [
             {
                 "n": n,
