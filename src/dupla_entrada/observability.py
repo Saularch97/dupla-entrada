@@ -22,6 +22,7 @@ demo, or leave the keys out of the deployment.
 import logging
 
 from dupla_entrada.config import Config
+from dupla_entrada.evals.regression import USER_SCORE, redact
 from dupla_entrada.graph.state import State
 from dupla_entrada.verify.online import judge_input_of, scores_of
 
@@ -96,6 +97,30 @@ def record_scores(callbacks: list, state: State) -> None:
                 ).end()
         except Exception:
             log.warning("could not record the online evals", exc_info=True)
+
+
+def record_user_feedback(
+    callbacks: list, trace_id: str, rating: int, comment: str | None
+) -> None:
+    """Attach the tester's verdict to the trace, so `feedback_loop.py select` queues the bad ones.
+
+    Does nothing when tracing is off, and never raises: the row is already saved in Postgres.
+    """
+    if not callbacks:
+        return
+    try:
+        from langfuse import get_client
+
+        get_client().create_score(
+            trace_id=trace_id,
+            name=USER_SCORE,
+            value=1 if rating > 0 else 0,
+            data_type="BOOLEAN",
+            comment=redact(comment) if comment else None,
+            score_id=f"{trace_id}-{USER_SCORE}",  # a new click overwrites
+        )
+    except Exception:
+        log.warning("could not record the user feedback", exc_info=True)
 
 
 def openai_client_class():

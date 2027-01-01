@@ -128,13 +128,14 @@ Fonte: CVM (dados de 20/12/2026)
 ### Agent and serving
 - **Memory:** conversation state in a Postgres checkpointer, plus a per-user watchlist (`Acompanhe a Petrobras`).
 - **Resilience:** timeouts, bounded retries with backoff, an optional fallback model (none configured by default), circuit breaker and token budget. ([`graph/resilient.py`](src/dupla_entrada/graph/resilient.py))
-- **HTTP API** with server-sent events (`POST /ask`, `POST /resume`, `GET /health`), per-client rate limit, daily token cap and a one-page web UI. ([`api/`](src/dupla_entrada/api))
+- **HTTP API** with server-sent events (`POST /ask`, `POST /resume`, `POST /feedback`, `GET /health`), per-client rate limit, daily token cap and a one-page web UI. ([`api/`](src/dupla_entrada/api))
 
 ### Operations
 - **Refresh job** for the CVM statements: idempotent, locked, change-detecting. The answer shows the date of the data.
 - **Tracing** with Langfuse (optional): one trace per question, with cost and latency per model call.
 - **Online evals:** status, verifier result and retry count are sent as scores on each trace.
 - **Feedback loop:** select answers for human review and turn the wrong ones into regression cases. ([`scripts/feedback_loop.py`](scripts/feedback_loop.py))
+- **Tester feedback:** 👍 / 👎 and a comment under each answer, saved with the question and answer; a reviewer picks which ones become eval candidates. ([`scripts/user_feedback.py`](scripts/user_feedback.py))
 
 ## Architecture
 

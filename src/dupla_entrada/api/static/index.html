@@ -26,6 +26,10 @@
   .sources { font-size:.85rem; color:var(--muted); margin:.75rem 0 0; padding-left:1.1rem; }
   a { color: var(--accent); }
   .choices { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
+  .feedback { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-top:.75rem; font-size:.85rem; color:var(--muted); }
+  .feedback button { background:var(--card); color:var(--ink); border:1px solid var(--line); padding:.25rem .65rem; font-size:.85rem; }
+  .feedback button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#fff; }
+  .feedback textarea { width:100%; min-height:4rem; padding:.5rem .6rem; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; }
   footer { margin-top:2rem; font-size:.8rem; color:var(--muted); }
 </style>
 </head>
@@ -37,7 +41,7 @@
   <div class="examples" id="examples"></div>
   <div id="out"></div>
   <footer>
-    Fonte: <a href="https://dados.cvm.gov.br/" rel="noopener">CVM, Portal Dados Abertos</a> (licença ODbL). Projeto de portfólio: não é recomendação de investimento e pode errar. Não envie dados pessoais.
+    Fonte: <a href="https://dados.cvm.gov.br/" rel="noopener">CVM, Portal Dados Abertos</a> (licença ODbL). Projeto de portfólio: não é recomendação de investimento e pode errar. Não envie dados pessoais. Ao avaliar uma resposta, a pergunta, a resposta e o seu comentário são guardados para melhorar o sistema.
   </footer>
 </main>
 <script>
@@ -49,6 +53,28 @@ let thread = null;
 EXAMPLES.forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { $("q").value = t; $("f").requestSubmit(); }; $("examples").append(b); });
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function feedbackBar(threadId, data) {
+  const bar = el("div", "feedback"), status = el("span"), note = el("textarea"), send = el("button", "", "Enviar comentário");
+  note.maxLength = 1000; note.placeholder = "O que estava errado ou faltando? (opcional)"; note.setAttribute("aria-label", "Comentário"); note.hidden = send.hidden = true;
+  send.type = "button";
+  let rating = 0;
+  const post = async () => {
+    status.textContent = "enviando…";
+    try {
+      const res = await fetch("/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thread_id: threadId, answer_id: data.answer_id, trace_id: data.trace_id, rating, comment: note.value.trim() || null }) });
+      status.textContent = res.ok ? "Obrigado pela avaliação!" : "Não consegui salvar a avaliação.";
+    } catch { status.textContent = "Não consegui salvar a avaliação."; }
+  };
+  const thumbs = [[1, "👍", "Resposta útil"], [-1, "👎", "Resposta errada ou incompleta"]].map(([value, icon, label]) => {
+    const b = el("button", "", icon); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { rating = value; thumbs.forEach((t) => t.setAttribute("aria-pressed", String(t === b))); note.hidden = send.hidden = false; post(); };
+    return b;
+  });
+  send.onclick = post;
+  bar.append(el("span", "", "Essa resposta ajudou?"), ...thumbs, status, note, send);
+  return bar;
+}
 
 async function run(url, body, card) {
   const answerBox = card.querySelector(".answer"), steps = card.querySelector(".steps");
@@ -82,6 +108,7 @@ function handle(block, card, answerBox, steps) {
       data.citations.forEach((c) => { const li = el("li"); const a = el("a", "", "[" + c.n + "] " + (c.label || "documento")); if (c.link) { a.href = c.link; a.rel = "noopener"; a.target = "_blank"; } li.append(a); ul.append(li); });
       card.append(ul);
     }
+    if (data.answer_id) card.append(feedbackBar(thread, data));
   } else if (name === "error") { steps.textContent = ""; answerBox.textContent = data.message; card.querySelector(".tag").className = "tag error"; card.querySelector(".tag").textContent = "erro"; }
 }
 

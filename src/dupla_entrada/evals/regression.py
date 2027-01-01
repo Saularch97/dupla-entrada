@@ -19,7 +19,8 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel
 
 REVIEW_SCORE = "human_review"  # categorical: "correct" | "wrong", the comment says why
-SIGNAL_SCORES = ("status", "verifier_passed", "faithful")
+USER_SCORE = "user_feedback"  # a tester's click: 1 = useful, 0 = not
+SIGNAL_SCORES = ("status", "verifier_passed", "faithful", USER_SCORE)
 BAD_STATUSES = {"inconclusive", "unverified"}
 
 
@@ -35,6 +36,8 @@ def flag_reason(score: ScoreRow) -> str | None:
         return f"status={score.value}"
     if score.name in ("verifier_passed", "faithful") and float(score.value) < 1:
         return f"{score.name} failed"
+    if score.name == USER_SCORE and float(score.value) < 1:
+        return "user said wrong"
     return None
 
 
