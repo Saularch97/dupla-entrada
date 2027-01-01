@@ -13,6 +13,7 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
+from dupla_entrada.graph.change import CHANGE_RULES, change_lines, is_auto, visible
 from dupla_entrada.graph.state import MetricOutcome, State
 from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
 from dupla_entrada.tools.schemas import NumericResult
@@ -104,7 +105,7 @@ def unavailable_line(outcome: MetricOutcome) -> str:
 
 
 def build_user_prompt(state: State) -> str:
-    outcomes = state.get("numeric_results", [])
+    outcomes = visible(state.get("numeric_results", []))
     facts = [fact_line(o["result"]) for o in outcomes if o.get("result")]
     unavailable = [
         unavailable_line(o) for o in outcomes if o.get("error") and o.get("request")
@@ -122,6 +123,9 @@ def build_user_prompt(state: State) -> str:
         f"Pergunta: {state['question']}",
         "FATOS:\n" + ("\n".join(facts) or "(nenhum)"),
     ]
+    changes = change_lines(state.get("numeric_results", []), LABELS, state["question"])
+    if changes:
+        parts.append(CHANGE_RULES + "\n" + "\n".join(changes))
     if unavailable:
         parts.append("INDISPONÍVEIS:\n" + "\n".join(unavailable))
     if rejected:
@@ -178,7 +182,9 @@ def validate_answer(answer: Answer, evidence_numbers: set[int]) -> str:
 def failure_reason(state: State) -> str | None:
     """Why every numeric item failed, when that is a REFUSAL (RN-13) and not an internal error:
     the metric does not apply to the plan type, or there is no data for the period."""
-    outcomes = [o for o in state.get("numeric_results", []) if o.get("error")]
+    outcomes = [
+        o for o in state.get("numeric_results", []) if o.get("error") and not is_auto(o)
+    ]
     rejected = state.get("plan_rejected", [])
     kinds: set[str] = set()
     for o in outcomes:
@@ -204,7 +210,8 @@ def deterministic_failure(state: State) -> tuple[str, str, str | None] | None:
     """(text, status, refusal_reason) when nothing can be said without the LLM: every numeric item
     failed, or the textual side has no evidence. Never calls the model."""
     intent = state["intent"]
-    outcomes = state.get("numeric_results", [])
+    # the year before alone does not answer a question about the year asked
+    outcomes = [o for o in state.get("numeric_results", []) if not is_auto(o)]
     has_results = any(o.get("result") for o in outcomes)
     has_evidence = bool(state.get("evidence_ok") and state.get("evidence"))
     if intent == "textual" and not has_evidence:
@@ -349,7 +356,7 @@ def verify_node(state: State) -> dict:
 def sources_of(state: State) -> list[dict]:
     """Provenance of the numbers shown (RN-11): one entry per result used."""
     out = []
-    for o in state.get("numeric_results", []):
+    for o in visible(state.get("numeric_results", [])):
         r = o.get("result")
         if r:
             out.append(

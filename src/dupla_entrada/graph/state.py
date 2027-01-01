@@ -32,6 +32,9 @@ class PlanItem(TypedDict, total=False):
     metric: str
     fiscal_year: int
     base_metric: str | None  # only for yoy_growth: the metric whose growth is asked
+    auto: (
+        bool  # added by code to compare years (graph/change.py), not asked by the user
+    )
 
 
 class MetricOutcome(TypedDict, total=False):

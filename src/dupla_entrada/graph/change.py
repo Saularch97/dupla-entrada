@@ -1,0 +1,203 @@
+"""Questions about a CHANGE ("por que o lucro mudou em 2025?") need two years, not one.
+
+    asks_change(question)        is it a "why / how did it change" question? (pure, a regex)
+    add_comparison(items, ...)   plan_metrics: adds the year before, and the growth, as `auto` items
+    visible(outcomes)            what synthesize shows: an `auto` item that failed is not reported
+    change_lines(outcomes)       the direction, decided by code and given to the model as a fact
+
+Without this the model got one value and a few quarterly passages, and guessed the direction: it
+said Suzano's 2025 profit was "impacted negatively" when it went from a loss to a profit.
+
+The growth is fetched too because the first year loaded has no statement before it, but its filing
+carries the previous year's column: the level is missing, the direction is not.
+"""
+
+import re
+from decimal import Decimal
+
+from dupla_entrada.formatting import format_value
+from dupla_entrada.graph.state import MetricOutcome, PlanItem
+
+# Sent only with the lines it talks about: in the system prompt it made the model quote the year
+# before in answers to other questions.
+CHANGE_RULES = """VARIAÇÕES (direção já calculada; valem estas regras):
+- A primeira frase diz a direção e os valores dos dois exercícios abaixo, mesmo que a pergunta cite só um ano. Se a pergunta supõe a direção errada, comece corrigindo.
+- Só apresente uma causa se uma evidência a ligar à mudança do ANO. Números de trimestre (1T, 2T, 3T, 4T) não explicam o ano: nesse caso escreva que os documentos consultados não explicam a mudança do ano, cite-os no formato [1][2] e termine a resposta aí.
+- Um efeito negativo não explica um aumento, nem um efeito positivo explica uma queda."""
+
+_WHY = re.compile(
+    r"\bpor\s*qu[eê]\b|\bpq\b|\bmotivos?\b|\braz(?:ão|ao|ões|oes)\b|\bcomo\b"
+    r"|\bo que (?:explica|explicou|causou|levou|fez)\b",
+    re.IGNORECASE,
+)
+_CHANGE = re.compile(
+    r"\b(?:mud(?:ou|aram|ar|ança)|ca(?:iu|íram|iram|ir)|quedas?|sub(?:iu|iram|ir|ida)"
+    r"|cresc\w+|vari(?:ou|aram|ar|ação|acao)|aument\w+|redu(?:z\w+|ção|cao)|diminu\w+"
+    r"|pior(?:ou|aram|ar)|melhor(?:ou|aram|ar)|evolu\w+|recu(?:ou|aram|ar|o)|encolh\w+"
+    r"|dispar(?:ou|aram)|despenc\w+)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_change(question: str) -> bool:
+    return bool(_WHY.search(question) and _CHANGE.search(question))
+
+
+def _target(item: PlanItem) -> tuple[int, str]:
+    """(company, metric whose change is asked): the growth of revenue is a change of revenue."""
+    metric = item["metric"]
+    if metric == "yoy_growth":
+        metric = item.get("base_metric") or metric
+    return item["cvm_code"], metric
+
+
+def _years_by_target(items: list[PlanItem]) -> dict[tuple[int, str], set[int]]:
+    years: dict[tuple[int, str], set[int]] = {}
+    for item in items:
+        years.setdefault(_target(item), set()).add(item["fiscal_year"])
+    return years
+
+
+def add_comparison(items: list[PlanItem], question: str) -> list[PlanItem]:
+    """The extra items, marked `auto`. None when the user already named two or more years."""
+    if not asks_change(question):
+        return []
+    planned = {(i["cvm_code"], i["metric"], i["fiscal_year"]) for i in items}
+    extra: list[PlanItem] = []
+    for (code, metric), years in _years_by_target(items).items():
+        if len(years) != 1:
+            continue
+        (year,) = years
+        for level_year in (year, year - 1):
+            if (code, metric, level_year) not in planned:
+                extra.append(
+                    {"cvm_code": code, "metric": metric, "fiscal_year": level_year, "auto": True}
+                )  # fmt: skip
+        if (code, "yoy_growth", year) not in planned:
+            extra.append(
+                {"cvm_code": code, "metric": "yoy_growth", "fiscal_year": year, "base_metric": metric, "auto": True}
+            )  # fmt: skip
+    return extra
+
+
+def is_auto(outcome: MetricOutcome) -> bool:
+    return bool((outcome.get("request") or {}).get("auto"))
+
+
+def _levels(outcomes: list[MetricOutcome]) -> dict[tuple[int, str, int], list[dict]]:
+    found: dict[tuple[int, str, int], list[dict]] = {}
+    for o in outcomes:
+        request = o.get("request")
+        if request and o.get("result") and request["metric"] != "yoy_growth":
+            key = (*_target(request), request["fiscal_year"])
+            found.setdefault(key, []).append(o["result"])
+    return found
+
+
+def visible(outcomes: list[MetricOutcome]) -> list[MetricOutcome]:
+    """Drop the `auto` items that failed, and the `auto` growth when both levels are there: a
+    percentage over a loss ("290%") says less than the two values."""
+    levels = _levels(outcomes)
+    shown = []
+    for o in outcomes:
+        if is_auto(o):
+            if not o.get("result"):
+                continue
+            request = o["request"]
+            year = request["fiscal_year"]
+            if request["metric"] == "yoy_growth" and all(
+                (*_target(request), y) in levels for y in (year, year - 1)
+            ):
+                continue
+        shown.append(o)
+    return shown
+
+
+def direction(metric: str, before: Decimal, after: Decimal) -> str:
+    """The change in words. A change of sign, or a deeper negative value, is named: "fell" alone
+    does not say that equity went below zero."""
+    if before == after:
+        return "NÃO MUDOU"
+    if metric == "net_income":
+        if before < 0 <= after:
+            return "MELHOROU, passou de prejuízo para lucro"
+        if after < 0 <= before:
+            return "PIOROU, passou de lucro para prejuízo"
+        if before < 0 and after < 0:
+            return (
+                "MELHOROU, o prejuízo diminuiu"
+                if after > before
+                else "PIOROU, o prejuízo aumentou"
+            )
+    moved = "AUMENTOU" if after > before else "CAIU"
+    if before < 0 <= after:
+        return f"{moved}, passou de negativo para positivo"
+    if after < 0 <= before:
+        return f"{moved}, passou de positivo para negativo"
+    if before < 0 and after < 0:
+        return f"{moved}, ficou {'menos' if after > before else 'mais'} negativo"
+    return moved
+
+
+def _shown(metric: str, value: Decimal, unit: str) -> str:
+    """ "prejuízo de R$ 7,04 bilhões" reads better than "prejuízo de -R$ 7,04 bilhões"."""
+    if metric == "net_income" and value < 0:
+        return f"prejuízo de {format_value(-value, unit)}"
+    return format_value(value, unit)
+
+
+def _pairs(before: list[dict], after: list[dict]) -> list[tuple[dict, dict]]:
+    """Comparable values only: same scope, and the same share class when there are several (EPS)."""
+    several = len(before) > 1 or len(after) > 1
+    return [
+        (b, a)
+        for a in after
+        for b in before
+        if a["scope"] == b["scope"] and (not several or a["label"] == b["label"])
+    ]
+
+
+def change_lines(
+    outcomes: list[MetricOutcome], labels: dict[str, str], question: str
+) -> list[str]:
+    if not asks_change(question):
+        return []
+    levels = _levels(outcomes)
+    growth = {
+        (*_target(o["request"]), o["request"]["fiscal_year"]): o["result"]
+        for o in outcomes
+        if o.get("request")
+        and o.get("result")
+        and o["request"]["metric"] == "yoy_growth"
+    }
+    asked = [o["request"] for o in outcomes if o.get("request") and not is_auto(o)]
+    lines = []
+    for (code, metric), years in _years_by_target(asked).items():
+        for year in sorted(years):
+            after = levels.get((code, metric, year), [])
+            pairs = _pairs(levels.get((code, metric, year - 1), []), after)
+            name = labels.get(metric, metric)
+            for b, a in pairs:
+                unit = a["unit"]
+                old, new = Decimal(b["value"]), Decimal(a["value"])
+                share_class = f" ({a['label']})" if len(pairs) > 1 else ""
+                lines.append(
+                    f"- {a['company_name']} | {name}{share_class}: {direction(metric, old, new)}, "
+                    f"de {_shown(metric, old, unit)} (exercício {year - 1}) para {_shown(metric, new, unit)} (exercício {year})"
+                )
+            if pairs:
+                continue
+            rate = growth.get((code, metric, year))
+            if rate:
+                change = Decimal(rate["value"])
+                moved = (
+                    "NÃO MUDOU" if change == 0 else "AUMENTOU" if change > 0 else "CAIU"
+                )
+                lines.append(
+                    f"- {rate['company_name']} | {name}: {moved} no exercício {year} em relação ao anterior"
+                )
+            elif after and len(years) == 1:
+                lines.append(
+                    f"- {after[0]['company_name']} | {name}: sem dado do exercício anterior, não diga se subiu ou caiu"
+                )
+    return lines
