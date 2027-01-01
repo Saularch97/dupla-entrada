@@ -37,6 +37,8 @@ WHY = "Por que o lucro da Suzano mudou em 2025?"
         ("Quanto cresceu a receita da Localiza em 2025?", False),
         ("Por que a Vale emitiu debêntures?", False),
         ("A Magazine Luiza mudou de diretor?", False),
+        ("Como foi o maior lucro da Vale?", False),
+        ("Por que a Vale tem a menor dívida?", False),
     ],
 )
 def test_only_why_or_how_it_changed_asks_for_a_comparison(question, expected):

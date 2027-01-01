@@ -34,7 +34,7 @@ _CHANGE = re.compile(
     r"\b(?:mud(?:ou|aram|ar|ança)|ca(?:iu|íram|iram|ir)|quedas?|sub(?:iu|iram|ir|ida)"
     r"|cresc\w+|vari(?:ou|aram|ar|ação|acao)|aument\w+|redu(?:z\w+|ção|cao)|diminu\w+"
     r"|pior(?:ou|aram|ar)|melhor(?:ou|aram|ar)|evolu\w+|recu(?:ou|aram|ar|o)|encolh\w+"
-    r"|dispar(?:ou|aram)|despenc\w+|maior|menor)\b",
+    r"|dispar(?:ou|aram)|despenc\w+)\b",
     re.IGNORECASE,
 )
 
