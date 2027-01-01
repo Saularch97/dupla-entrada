@@ -82,3 +82,43 @@ O lucro líquido da Localiza aumentou de R$ 1,81 bilhões em 2024 para R$ 1,87 b
 
 Fonte: CVM
 
+## Reading (written by Claude, 2027-01-01): quarter results withheld (decision 67)
+
+| | before | after |
+|---|---|---|
+| all three checks | 29/30 | 28/30 |
+| cites a document | 29/30 | 28/30 |
+| right direction | 38/38 | 38/38 |
+| "a quarter given as the cause of the year" (judge) | 9 | 7 |
+| states a cause and cites results from outside the year (counted by code, separate run) | 8 | 0 |
+
+- **One more failure, and it is the filter's:** all the passages found for Ambev were results of a quarter. They are withheld, so the answer says the documents do not explain the change and cites nothing. The Suzano failure is the same as before.
+- **This does not show that "quarter as cause" is fixed.** The judge's count went from 2 to 9 across runs, so 9 to 7 is noise. It also flags answers that only say the documents do not explain the year. The last row is zero because the filter forces it.
+- Still possible: the annual filing also covers the 4th quarter, and a 4Q effect was given as the cause of the year for Telefônica.
+- **Dev only.** The filter and the reminder were adjusted while looking at these questions, the judges are not calibrated and come from the generator's model family, and there is no frozen test.
+
+## Reading (written by Claude, 2027-01-01): the direction check, before decision 67
+
+| questions | before: right / opposite / quarter as cause | after |
+|---|---|---|
+| why it changed, the 10 companies | 2/10, 0, 3 | 10/10, 0, 2 |
+| why it changed, 18 other companies | 6/18, 1, 5 | 18/18, 0, 6 |
+| the question assumes the wrong direction | 2/10, 6, 1 | 10/10, 0, 1 |
+
+- "Before" is `main` measured with the same script. The old checks gave it 29/30 and 30/30: they never looked at the direction.
+- **A quarter given as the cause of the year did not improve (9 before, 9 after)**, although the prompt forbids it. The judge of that column was not calibrated.
+- The one failure of the first table ("Qual a receita da Suzano...") is not about a change and its prompt is the same as before. Repeated 10 times it was blocked 2 times on `main` and 2 on this branch: the model rewrites "R$ 13.114 milhões" from a passage in billions, and the verifier wants the digits of the passage.
+- The true direction comes from the raw CSVs (`golden_derived_dev.jsonl`). An LLM of the same family as the generator reads the direction in the answer. Dev only, and the prompt wording was adjusted while looking at these questions.
+
+## Reading (written by Claude, 2026-12-28): the first three checks
+
+| run | code | all three |
+|---|---|---|
+| before the fixes | "only what was asked" prompt | 26/30 |
+| 1 | date, "O,76", number-first and cut-off 0.65 fixes | 30/30 |
+| 2 | same | 28/30 (two answers gave causes no passage states) |
+| 3, 4 | plus the tighter causality rule | 30/30, 30/30 |
+
+- These 30 dev questions were used to find and fix the failures, so 30/30 shows the known cases are fixed. It does not estimate quality on new questions, and there is no frozen test for this eval.
+- Temperature 0 does not make the model deterministic: a later run can score below 30.
+- The causality judge is from the same model family as the generator, so it is not independent.

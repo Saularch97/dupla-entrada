@@ -48,8 +48,9 @@ _QUARTER = re.compile(
     r"\b[1-4]\s?[TQ]\s?(?:20)?\d\d\b|\btrimestr\w+|\bsemestr\w+", re.IGNORECASE
 )
 _RESULTS_CATEGORY = "Dados Econômico-Financeiros"
-# the annual results come out in this window; the next quarter ends 90 to 92 days after the year
-_ANNUAL_WINDOW = timedelta(days=90)
+# the next quarter ends 90 to 92 days after the year
+_BEFORE_NEXT_QUARTER = timedelta(days=90)
+_NEXT_QUARTER_END = timedelta(days=92)
 
 
 def asks_change(question: str) -> bool:
@@ -133,7 +134,9 @@ def year_evidence(
 
     The model presented the first quarter's exchange gain as the cause of the year. `ref_date` is
     the end of the period or the delivery date, so annual results are dated from the year end to
-    just before the next quarter ends. Other documents (a fact disclosed in May) stay, unless they
+    just before the next quarter ends. On that last day (31 March, the legal deadline) the date is
+    ambiguous: a document delivered the same day is annual, since a quarter cannot be reported on
+    the day it ends. Other documents (a fact disclosed in May) stay, unless they
     report a quarter. The passages keep their numbers."""
     if not asks_change(question) or _QUARTER.search(question):
         return evidence
@@ -152,7 +155,12 @@ def year_evidence(
         if not e.get("ref_date") or not reports_results:
             return True
         ref = date.fromisoformat(e["ref_date"][:10])
-        return any(end <= ref < end + _ANNUAL_WINDOW for end in year_ends)
+        same_day = (e.get("delivered_at") or "")[:10] == e["ref_date"][:10]
+        return any(
+            end <= ref < end + _BEFORE_NEXT_QUARTER
+            or (same_day and end <= ref <= end + _NEXT_QUARTER_END)
+            for end in year_ends
+        )
 
     return [e for e in evidence if covers_the_year(e)]
 

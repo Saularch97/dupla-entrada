@@ -79,6 +79,7 @@ def build_evidence_dicts(
             "label": e.label,
             "category": r["metadata"].get("category"),
             "ref_date": r["metadata"].get("ref_date"),
+            "delivered_at": r["metadata"].get("delivered_at"),
         }
         for e, r in zip(passages, reranked, strict=False)
     ]
