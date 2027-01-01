@@ -12,16 +12,20 @@ from dupla_entrada.graph.answer import (
     build_user_prompt,
     deterministic_failure,
     sources_of,
+    synthesize_node,
 )
 from dupla_entrada.graph.change import (
+    CHANGE_REMINDER,
     add_comparison,
     asks_change,
     change_lines,
     direction,
     visible,
+    year_evidence,
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.numeric import Plan, PlanSpec, plan_node
+from dupla_entrada.rag.generate import Answer
 
 WHY = "Por que o lucro da Suzano mudou em 2025?"
 
@@ -211,3 +215,70 @@ def test_the_eval_stops_before_any_model_call_when_a_direction_is_missing():
     check({"Vale": "down"}, ["Vale"])
     with pytest.raises(SystemExit, match="Suzano"):
         check({"Vale": "down"}, ["Vale", "Suzano"])
+
+
+def passage(n, ref_date, category="Dados Econômico-Financeiros", text="lucro maior"):
+    return {
+        "n": n,
+        "chunk_id": str(n),
+        "text": text,
+        "link": "",
+        "label": f"X - {ref_date}",
+        "category": category,
+        "ref_date": ref_date,
+    }
+
+
+def kept(evidence, results=(NOW, BEFORE, GROWTH), question=WHY):
+    return [e["n"] for e in year_evidence(evidence, list(results), question)]
+
+
+@pytest.mark.parametrize(
+    ("ref_date", "stays"),
+    [
+        ("2025-03-31", False),
+        ("2025-09-30", False),
+        ("2025-12-31", True),
+        ("2026-02-23", True),  # the annual results, dated by their delivery
+        ("2026-03-31", False),  # already the next year
+        (None, True),
+    ],
+)
+def test_results_that_do_not_cover_the_year_are_not_evidence(ref_date, stays):
+    assert kept([passage(1, ref_date)]) == ([1] if stays else [])
+
+
+def test_the_window_follows_the_fiscal_year_of_the_company():
+    march = outcome("-55950000", 2025, fiscal_year_end="2025-03-31")
+    evidence = [passage(1, "2024-12-31"), passage(2, "2025-03-31"), passage(3, "2025-06-30")]  # fmt: skip
+    assert kept(evidence, [march]) == [2]
+
+
+def test_other_documents_stay_unless_they_report_a_quarter():
+    notice = "Comunicado ao Mercado"
+    evidence = [
+        passage(1, "2025-05-10", notice, "A companhia vendeu uma fábrica."),
+        passage(2, "2025-11-04", notice, "No 3T25 o lucro subiu."),
+    ]
+    assert kept(evidence) == [1]
+
+
+def test_questions_about_a_quarter_or_without_a_change_keep_all_the_evidence():
+    evidence = [passage(1, "2025-03-31")]
+    assert kept(evidence, question="Por que o lucro caiu no 1T25?") == [1]
+    assert kept(evidence, question="Qual o lucro em 2025?") == [1]
+    assert kept(evidence, results=[]) == [1]
+
+
+def test_synthesize_does_not_send_or_accept_a_quarter_as_the_cause():
+    evidence = [passage(1, "2025-03-31", text="câmbio do trimestre"), passage(3, "2025-12-31", text="câmbio do ano")]  # fmt: skip
+    state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": evidence, "evidence_ok": True}  # fmt: skip
+    good = Answer(conclusive=True, answer="O câmbio do ano ajudou [3].", citations=[3])
+    llm = FakeLLM([good])
+    out = synthesize_node(llm)(state)
+    assert "câmbio do ano" in llm.prompts[0]
+    assert llm.prompts[0].endswith(CHANGE_REMINDER)
+    assert "câmbio do trimestre" not in llm.prompts[0]
+    assert [c["n"] for c in out["citations"]] == [3]
+    bad = Answer(conclusive=True, answer="O câmbio ajudou [1].", citations=[1])
+    assert "citação" in synthesize_node(FakeLLM([bad]))(state)["feedback"][0]

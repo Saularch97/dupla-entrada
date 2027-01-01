@@ -4,6 +4,7 @@
     add_comparison(items, ...)   plan_metrics: adds the year before, and the growth, as `auto` items
     visible(outcomes)            what synthesize shows: an `auto` item that failed is not reported
     change_lines(outcomes)       the direction, decided by code and given to the model as a fact
+    year_evidence(evidence, ...) drops the results of a quarter: they do not explain the year
 
 Without this the model got one value and a few quarterly passages, and guessed the direction: it
 said Suzano's 2025 profit was "impacted negatively" when it went from a loss to a profit.
@@ -13,6 +14,7 @@ carries the previous year's column: the level is missing, the direction is not.
 """
 
 import re
+from datetime import date, timedelta
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
@@ -24,6 +26,9 @@ CHANGE_RULES = """VARIAÇÕES (direção já calculada; valem estas regras):
 - A primeira frase diz a direção e os valores dos dois exercícios abaixo, mesmo que a pergunta cite só um ano. Se a pergunta supõe a direção errada, comece corrigindo.
 - Só apresente uma causa se uma evidência a ligar à mudança do ANO. Números de trimestre (1T, 2T, 3T, 4T) não explicam o ano: nesse caso escreva que os documentos consultados não explicam a mudança do ano, cite-os no formato [1][2] e termine a resposta aí.
 - Um efeito negativo não explica um aumento, nem um efeito positivo explica uma queda."""
+# After the passages: with only the rule above them, the model sometimes said just "the documents do
+# not explain it", without the direction or the values.
+CHANGE_REMINDER = "LEMBRETE: comece a resposta pela direção e pelos valores de VARIAÇÕES, mesmo que os documentos não expliquem a mudança."
 
 _WHY = re.compile(
     r"\bpor\s*qu[eê]\b|\bpq\b|\bmotivos?\b|\braz(?:ão|ao|ões|oes)\b|\bcomo\b"
@@ -37,6 +42,14 @@ _CHANGE = re.compile(
     r"|dispar(?:ou|aram)|despenc\w+)\b",
     re.IGNORECASE,
 )
+
+
+_QUARTER = re.compile(
+    r"\b[1-4]\s?[TQ]\s?(?:20)?\d\d\b|\btrimestr\w+|\bsemestr\w+", re.IGNORECASE
+)
+_RESULTS_CATEGORY = "Dados Econômico-Financeiros"
+# the annual results come out in this window; the next quarter ends 90 to 92 days after the year
+_ANNUAL_WINDOW = timedelta(days=90)
 
 
 def asks_change(question: str) -> bool:
@@ -111,6 +124,37 @@ def visible(outcomes: list[MetricOutcome]) -> list[MetricOutcome]:
                 continue
         shown.append(o)
     return shown
+
+
+def year_evidence(
+    evidence: list[dict], outcomes: list[MetricOutcome], question: str
+) -> list[dict]:
+    """The evidence without results that do not cover the whole year asked.
+
+    The model presented the first quarter's exchange gain as the cause of the year. `ref_date` is
+    the end of the period or the delivery date, so annual results are dated from the year end to
+    just before the next quarter ends. Other documents (a fact disclosed in May) stay, unless they
+    report a quarter. The passages keep their numbers."""
+    if not asks_change(question) or _QUARTER.search(question):
+        return evidence
+    year_ends = {
+        date.fromisoformat(o["result"]["fiscal_year_end"][:10])
+        for o in outcomes
+        if o.get("result") and not is_auto(o)
+    }
+    if not year_ends:
+        return evidence
+
+    def covers_the_year(e: dict) -> bool:
+        reports_results = e.get("category") == _RESULTS_CATEGORY or _QUARTER.search(
+            e["text"]
+        )
+        if not e.get("ref_date") or not reports_results:
+            return True
+        ref = date.fromisoformat(e["ref_date"][:10])
+        return any(end <= ref < end + _ANNUAL_WINDOW for end in year_ends)
+
+    return [e for e in evidence if covers_the_year(e)]
 
 
 def direction(metric: str, before: Decimal, after: Decimal) -> str:
