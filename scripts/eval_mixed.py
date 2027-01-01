@@ -107,6 +107,12 @@ def require_directions(truth: dict[str, str], companies: list[str]) -> None:
         raise SystemExit(f"no net income growth in the golden file for: {missing}")
 
 
+def reading_of(report: str) -> str:
+    """The hand-written "## Reading" sections of a report, so that a new run does not erase them."""
+    start = report.find("\n## Reading")
+    return report[start:].rstrip("\n") + "\n" if start >= 0 else ""
+
+
 class JudgeVerdict(BaseModel):
     has_causal_claim: bool
     supported: bool
@@ -276,7 +282,8 @@ def main() -> None:
                 r["answer"],
                 "",
             ]
-    args.out.write_text("\n".join(lines) + "\n", "utf-8")
+    reading = reading_of(args.out.read_text("utf-8")) if args.out.exists() else ""
+    args.out.write_text("\n".join(lines) + "\n" + reading, "utf-8")
     print(summary)
 
 

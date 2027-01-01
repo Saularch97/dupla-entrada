@@ -14,7 +14,8 @@ carries the previous year's column: the level is missing, the direction is not.
 """
 
 import re
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import date
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
@@ -48,8 +49,6 @@ _QUARTER = re.compile(
     r"\b[1-4]\s?[TQ]\s?(?:20)?\d\d\b|\btrimestr\w+|\bsemestr\w+", re.IGNORECASE
 )
 _RESULTS_CATEGORY = "Dados Econômico-Financeiros"
-# the annual results come out in this window; the next quarter ends 90 to 92 days after the year
-_ANNUAL_WINDOW = timedelta(days=90)
 
 
 def asks_change(question: str) -> bool:
@@ -126,6 +125,13 @@ def visible(outcomes: list[MetricOutcome]) -> list[MetricOutcome]:
     return shown
 
 
+def next_quarter_end(year_end: date) -> date:
+    """31/12/2025 -> 31/03/2026: the last day of the third month after the fiscal year."""
+    years, month = divmod(year_end.month + 2, 12)
+    year, month = year_end.year + years, month + 1
+    return date(year, month, monthrange(year, month)[1])
+
+
 def year_evidence(
     evidence: list[dict], outcomes: list[MetricOutcome], question: str
 ) -> list[dict]:
@@ -133,7 +139,10 @@ def year_evidence(
 
     The model presented the first quarter's exchange gain as the cause of the year. `ref_date` is
     the end of the period or the delivery date, so annual results are dated from the year end to
-    just before the next quarter ends. Other documents (a fact disclosed in May) stay, unless they
+    just before the next quarter ends. On that last day (31 March, the legal deadline) the date is
+    ambiguous: a document delivered the same day is annual, since a quarter cannot be reported on
+    the day it ends. With any other delivery date, or none, it is withheld: an answer without a
+    cause is better than a quarter given as the cause. Other documents (a fact disclosed in May) stay, unless they
     report a quarter. The passages keep their numbers."""
     if not asks_change(question) or _QUARTER.search(question):
         return evidence
@@ -152,7 +161,12 @@ def year_evidence(
         if not e.get("ref_date") or not reports_results:
             return True
         ref = date.fromisoformat(e["ref_date"][:10])
-        return any(end <= ref < end + _ANNUAL_WINDOW for end in year_ends)
+        same_day = (e.get("delivered_at") or "")[:10] == e["ref_date"][:10]
+        return any(
+            end <= ref < next_quarter_end(end)
+            or (same_day and ref == next_quarter_end(end))
+            for end in year_ends
+        )
 
     return [e for e in evidence if covers_the_year(e)]
 
