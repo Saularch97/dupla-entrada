@@ -14,6 +14,7 @@ from dupla_entrada.graph.answer import (
     deterministic_failure,
     sources_of,
     synthesize_node,
+    verify_node,
 )
 from dupla_entrada.graph.change import (
     CHANGE_REMINDER,
@@ -248,6 +249,35 @@ def test_annual_results_reach_the_model_without_the_fourth_quarter():
     (kept_passage,) = year_evidence([both, only_quarter], [NOW, BEFORE], WHY)
     assert (kept_passage["n"], kept_passage["text"]) == (1, year)
     assert "4T25" in both["text"]  # the state is not changed
+
+
+def test_a_list_after_a_blank_line_still_belongs_to_the_quarter():
+    text = "O lucro foi de R$ 1,9 bilhão no 4T25, influenciado por:\n\n▪ Efeito positivo de R$ 788,1 milhões\n\n▪ Impacto negativo do GSF"
+    assert without_quarters(text) == ""
+
+
+@pytest.mark.parametrize(("size", "stays"), [(99, False), (100, True)])
+def test_a_passage_with_only_a_heading_left_is_dropped(size, stays):
+    left = "Em 2025 " + "x" * (size - 8)
+    evidence = [passage(1, "2025-12-31", text=f"{left}\n\nNo 4T25 caiu.")]
+    assert kept(evidence) == ([1] if stays else [])
+
+
+@pytest.mark.parametrize(("size", "left"), [(80, "A receita ajudou."), (81, "")])
+def test_only_a_short_line_with_a_bar_is_a_page_mark(size, left):
+    line = "Resultados 4T25 | ".ljust(size, "x")
+    assert without_quarters(f"{line}\n\nA receita ajudou.") == left
+
+
+def test_the_answer_is_verified_against_the_original_passage():
+    original = "Em 2025 a receita foi de R$ 5,55 bilhões e cresceu com novos contratos de longo prazo no mercado externo.\n\nNo 4T25 caiu."
+    state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": [passage(1, "2025-12-31", text=original)], "evidence_ok": True}  # fmt: skip
+    answer = Answer(conclusive=True, answer="A receita foi de R$ 5,55 bilhões [1].", citations=[1])  # fmt: skip
+    llm = FakeLLM([answer])
+    out = synthesize_node(llm)(state)
+    assert "No 4T25 caiu" not in llm.prompts[0]
+    assert state["evidence"][0]["text"] == original
+    assert verify_node({**state, **out, "numeric_results": []})["verdict"]["ok"]
 
 
 def test_the_quarter_judge_must_quote_a_quarter():

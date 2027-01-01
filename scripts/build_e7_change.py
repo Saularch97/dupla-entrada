@@ -5,7 +5,8 @@
 The dev questions (`eval_mixed.py`) ask about net income in 2025. These ask what was never used to tune
 the prompt or the evidence filter: revenue in 2025 and net income in 2024, plus net income in 2025 for
 the covered companies left out of dev. The split is by question, not by company: documents cover only
-30 companies. Uses `evals.golden`, which does not import `metrics/`. Source: CVM ("Fonte: CVM").
+30 companies. The year comes from `DT_REFER`, after checking that it is the fiscal year end
+(`DT_FIM_EXERC`) in every row used: Jalles Machado ends its year in March. Uses `evals.golden`, which does not import `metrics/`. Source: CVM ("Fonte: CVM").
 """
 
 import csv
@@ -19,6 +20,7 @@ from dupla_entrada.evals.golden import (
     bank_codes,
     expected_value,
     load_lines,
+    read_statement,
 )
 
 OUT = Path("golden/e7_change_test.jsonl")
@@ -29,6 +31,16 @@ TEMPLATES = (
     "O que explica a variação d{noun} da {c} em {y}?",
     "Como {noun} da {c} evoluiu em {y} e por quê?",
 )
+
+
+def check_fiscal_years(path: Path, year: int, codes: set[int]) -> None:
+    """Stop if `DT_REFER` is not the fiscal year end, or the comparison column is not the year before."""
+    for order, back in (("ÚLTIMO", 0), ("PENÚLTIMO", 1)):
+        for row in read_statement(path, "DRE", "con", year, order):
+            ref, end = row["DT_REFER"], row["DT_FIM_EXERC"]
+            expected = f"{int(ref[:4]) - back}{ref[4:]}"
+            if int(row["CD_CVM"]) in codes and end != expected:
+                raise SystemExit(f"{row['CD_CVM']} {ref}: fiscal year end is {end}")
 
 
 def directions(year: int, metric: str) -> dict[int, str]:
@@ -68,6 +80,9 @@ def main() -> None:
         if r["metric"] == "yoy_growth" and r["scope"] == "consolidated"
     }  # fmt: skip
     cases = []
+    for year in (2024, 2025):
+        path = Path(f"data/downloads/dfp_cia_aberta_{year}.zip")
+        check_fiscal_years(path, year, set(names))
     for year, metric in ((2025, "revenue"), (2024, "net_income"), (2025, "net_income")):
         truth = directions(year, metric)
         for code, name in names.items():

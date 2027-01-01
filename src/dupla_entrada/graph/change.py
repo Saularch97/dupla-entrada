@@ -66,10 +66,12 @@ _YEAR_PERIOD = re.compile(
     re.IGNORECASE,
 )
 _SENTENCE_END = re.compile(r"(?<=[.;:])\s+(?=[A-ZÀ-Ú0-9(▪•])|\n\s*\n")
-_PAGE_MARK = (
-    80  # "Resultados 4T25 | 9": a short line with a bar is a page header or footer
-)
-_MIN_TEXT = 100  # less than this left of a passage is a heading, not evidence
+# "Resultados 4T25 | 9": a short line with a bar is a page header or footer. On 40 annual passages of
+# the dev questions, 80 to 200 give the same text; 40 changes 1 passage and 0 changes 2.
+_PAGE_MARK = 80
+# Less than this left of a passage is a heading, not evidence. On the same passages 1 to 150 keep the
+# same 31; 9 were only about a quarter and are left empty.
+_MIN_TEXT = 100
 _RESULTS_CATEGORY = "Dados Econômico-Financeiros"
 
 
@@ -158,7 +160,10 @@ def without_quarters(text: str) -> str:
     """`text` without the sentences that report only a quarter.
 
     A sentence that names the year, alone or with a quarter, stays. One that names no period
-    ("Esse resultado reflete...") follows the sentence before it. Mistakes lean to dropping."""
+    ("Esse resultado reflete...") follows the sentence before it, also after a blank line: PDFs put
+    one between a 4Q heading and its list, and stopping there showed 4Q figures of Copel, Cemig and
+    Vale without their quarter. Mistakes lean to dropping. Only the prompt gets this text: `verify`
+    checks the answer against the original passage."""
     kept: list[str] = []
     in_quarter = False
     for sentence in _SENTENCE_END.split(text):

@@ -47,6 +47,7 @@ Fonte: CVM
 - **Cost:** 28/30. Vale and Ambev cite nothing, because every passage found for them was about a quarter; the answer says the documents do not explain the change.
 - **The judge changed too**, so its column cannot be compared with the older readings: it must now quote the words that blame a quarter, and the quote must name one. It accused answers that only said "the documents do not explain the year". Against 61 labelled dev answers (`golden/e7_quarter_judge_dev.jsonl`, labels by Claude): 45 agreements before, 54 after (one label was corrected in between).
 - The remaining case is Bradesco: "the 4Q profit was R$ 6.5 bi, contributing to the annual profit".
+- The two thresholds of the filter hardly matter on dev (40 annual passages): a minimum of 1 to 150 characters keeps the same 31 passages, and a page-mark limit of 80 to 200 gives the same text. Stopping the quarter at a blank line changed 19 passages and showed 4Q figures of Copel, Cemig and Vale without their quarter, so it was rejected.
 - The frozen test for these questions is in `reports/e7_change_test.md`.
 
 ## Reading (written by Claude, 2027-01-01): quarter results withheld (decision 67)
