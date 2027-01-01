@@ -1,6 +1,7 @@
 """Questions about a change (graph/change.py): the year before is fetched and code sets the direction."""
 
 import runpy
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -20,6 +21,7 @@ from dupla_entrada.graph.change import (
     asks_change,
     change_lines,
     direction,
+    next_quarter_end,
     visible,
     year_evidence,
 )
@@ -267,7 +269,7 @@ def test_results_that_do_not_cover_the_year_are_not_evidence(ref_date, stays):
     [
         ("2026-03-31", True),  # annual results filed on the last legal day
         ("2026-05-06", False),  # the first quarter of the next year
-        (None, False),
+        (None, False),  # unknown: withheld, the safer side
     ],
 )
 def test_on_the_deadline_the_delivery_date_tells_the_year_from_the_quarter(
@@ -277,8 +279,30 @@ def test_on_the_deadline_the_delivery_date_tells_the_year_from_the_quarter(
     assert kept(evidence) == ([1] if stays else [])
 
 
-def test_a_quarter_filing_is_not_annual_because_it_is_dated_by_its_delivery():
-    assert kept([passage(1, "2026-05-06", delivered_at="2026-05-06")]) == []
+@pytest.mark.parametrize("day", ["2026-04-01", "2026-04-02", "2026-05-06"])
+def test_a_quarter_filing_is_not_annual_because_it_is_dated_by_its_delivery(day):
+    assert kept([passage(1, day, delivered_at=day)]) == []
+
+
+@pytest.mark.parametrize(
+    ("year_end", "expected"),
+    [
+        ("2025-12-31", "2026-03-31"),
+        ("2027-12-31", "2028-03-31"),  # leap year: 91 days
+        ("2025-03-31", "2025-06-30"),
+        ("2025-06-30", "2025-09-30"),
+        ("2025-09-30", "2025-12-31"),
+        ("2025-11-30", "2026-02-28"),
+    ],
+)
+def test_the_next_quarter_ends_on_the_last_day_of_the_third_month(year_end, expected):
+    assert next_quarter_end(date.fromisoformat(year_end)).isoformat() == expected
+
+
+def test_the_deadline_follows_a_fiscal_year_that_does_not_end_in_december():
+    march = outcome("-55950000", 2025, fiscal_year_end="2025-03-31")
+    evidence = [passage(1, "2025-06-30", delivered_at="2025-06-30"), passage(2, "2025-06-30", delivered_at="2025-08-14")]  # fmt: skip
+    assert kept(evidence, [march]) == [1]
 
 
 def test_a_fact_without_category_or_date_stays():
