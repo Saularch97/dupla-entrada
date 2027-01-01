@@ -1,16 +1,24 @@
 """Textual branch as a subgraph (card F3-05): in isolation and inside the main graph, offline."""
 
+import json
 from dataclasses import asdict, replace
 from datetime import date
 
+import numpy as np
 import pytest
+from pgvector.psycopg import register_vector
+from psycopg.conninfo import make_conninfo
+from test_metrics import NON_FIN, add_doc, conn  # noqa: F401  (fixture reused)
 
+from dupla_entrada.config import settings
 from dupla_entrada.graph.build import build_graph
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.textual import (
+    annual_candidates,
     audit_fact,
     audit_requested,
     build_evidence_dicts,
+    db_textual_subgraph,
     grade,
     textual_subgraph,
 )
@@ -193,6 +201,64 @@ def test_other_questions_keep_the_first_search(question):
 
 def test_without_a_fiscal_year_in_the_database_the_first_search_is_kept():
     assert run_change("Por que o lucro mudou em 2031?", [], ends=()) == ["c1", "c2"]
+
+
+def test_a_copy_from_a_quarter_or_another_company_does_not_replace_the_annual_passage():
+    def of(r, code):
+        return replace(r, metadata=r.metadata | {"cvm_code": code})
+
+    quarter = of(dated(1, "mesmo começo", "2025-03-31"), 7)
+    annual = [of(dated(2, "mesmo começo", "2025-12-31"), 7), of(dated(3, "mesmo começo", "2025-12-31"), 8)]  # fmt: skip
+    kept = annual_candidates([quarter], annual, {YEAR_END})
+    assert [r.chunk_id for r in kept] == ["c2", "c3"]
+
+
+class OneVector:
+    def encode(self, texts, kind):
+        return np.ones((len(texts), 1024), dtype=np.float32) / 32
+
+
+class KeepAll:
+    def rerank(self, query, found, top):
+        return [Reranked(r, 0.9, n) for n, r in enumerate(found[:top], start=1)]
+
+
+def ask_database(schema_url, question, code, years):
+    graph = db_textual_subgraph(schema_url, OneVector(), KeepAll())
+    out = graph.invoke({"question": question, "entities": [{"cvm_code": code}], "fiscal_years": years})  # fmt: skip
+    return [e["ref_date"] for e in out["evidence"]]
+
+
+def test_the_annual_search_runs_on_the_database(conn):  # noqa: F811
+    """30 passages about a quarter fill the first search; the annual one is found by the second."""
+    register_vector(conn)
+    add_doc(conn, 10, 1, 1, "consolidated", NON_FIN)
+    # the quarters match the question better: the first search never returns the annual passage
+    for n in range(31):
+        annual = n == 30
+        vector = OneVector().encode(["x"], "document")[0] * (-1 if annual else 1)
+        meta = {
+            "cvm_code": 1,
+            "category": "Dados Econômico-Financeiros",
+            "ref_date": "2025-12-31" if annual else "2025-03-31",
+        }
+        conn.execute(
+            "INSERT INTO chunk (chunk_id, origin, ref, position, text, text_hash, tokens, metadata,"
+            " embedding, embedding_model) VALUES (%s, 'ipe:1', 'p', 0, %s, 'h', 1, %s::jsonb, %s, 'fake')",
+            (f"k{n}", "margem maior" if annual else f"lucro mudou {n}", json.dumps(meta), vector),
+        )  # fmt: skip
+    conn.commit()
+    schema = conn.execute("SELECT current_schema()").fetchone()[0]
+    url = make_conninfo(
+        settings.database_url, options=f"-c search_path={schema},public"
+    )
+    why = "Por que o lucro mudou?"
+    assert ask_database(url, why, 1, [2025]) == ["2025-12-31"]
+    assert ask_database(url, why, 1, []) == ["2025-12-31"]  # the latest year
+    first_search = ["2025-03-31"] * 5
+    assert ask_database(url, "Qual foi o lucro?", 1, [2025]) == first_search
+    assert ask_database(url, why, 1, [2031]) == first_search  # a year not in the data
+    assert ask_database(url, why, 999, [2025]) == []  # unknown company: no crash
 
 
 def test_subgraph_plugs_into_the_main_graph_and_the_state_stays_json_friendly():

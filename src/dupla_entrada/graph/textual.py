@@ -88,6 +88,7 @@ def build_evidence_dicts(
             "category": r["metadata"].get("category"),
             "ref_date": r["metadata"].get("ref_date"),
             "delivered_at": r["metadata"].get("delivered_at"),
+            "cvm_code": r["metadata"].get("cvm_code"),
         }
         for e, r in zip(passages, reranked, strict=False)
     ]
@@ -114,12 +115,14 @@ def annual_candidates(
     """Both searches without duplicates, minus what cannot explain the year: a quarter's passage
     would take one of the 5 places and be withheld later. The same filing can be stored twice
     (two deliveries), so passages that start alike count once. The texts stay as stored."""
-    alike: dict[str, Result] = {}
-    for r in [*found, *annual]:
-        alike.setdefault(re.sub(r"\W+", "", r.text)[:_ALIKE].lower(), r)
-    unique = {r.chunk_id: r for r in alike.values()}
+    unique = {r.chunk_id: r for r in [*found, *annual]}
     rows = [{**r.metadata, "id": r.chunk_id, "text": r.text} for r in unique.values()]
-    return [unique[row["id"]] for row in usable_for_year(rows, year_ends)]
+    # after the filter, so that a quarter's copy never replaces the annual one
+    alike: dict[tuple, Result] = {}
+    for row in usable_for_year(rows, year_ends):
+        start = re.sub(r"\W+", "", row["text"])[:_ALIKE].lower()
+        alike.setdefault((row.get("cvm_code"), start), unique[row["id"]])
+    return list(alike.values())
 
 
 def textual_subgraph(
@@ -208,6 +211,7 @@ def db_textual_subgraph(database_url: str, embedder, reranker) -> CompiledStateG
         with psycopg.connect(database_url) as conn:
             configure_session(conn)
             for code in codes:
+                # the tool decorator returns a dict, {"error": ...} for an unknown company
                 periods = list_periods(conn, code).get("periods", [])
                 known = [date.fromisoformat(p["fiscal_year_end"]) for p in periods]
                 # no year in the question: the latest one, as plan_metrics does

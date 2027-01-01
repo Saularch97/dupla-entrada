@@ -35,7 +35,12 @@ def test_golden_does_not_import_the_code_it_tests(module):
 
 def test_the_frozen_test_file_has_not_changed():
     """E1 to E3 test split: if this fails, someone regenerated or edited it. Never tune while looking at test."""
-    for name in ("golden_numeric_test", "golden_derived_test", "e7_change_test"):
+    for name in (
+        "golden_numeric_test",
+        "golden_derived_test",
+        "e7_change_test",
+        "e7_change_test_2",
+    ):
         expected = (GOLDEN / f"{name}.sha256").read_text().split()[0]
 
         assert file_sha256(GOLDEN / f"{name}.jsonl") == expected, name
