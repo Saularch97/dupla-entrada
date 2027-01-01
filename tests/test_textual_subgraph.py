@@ -1,6 +1,9 @@
 """Textual branch as a subgraph (card F3-05): in isolation and inside the main graph, offline."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import date
+
+import pytest
 
 from dupla_entrada.graph.build import build_graph
 from dupla_entrada.graph.fake_llm import FakeLLM
@@ -143,6 +146,53 @@ def test_each_passage_keeps_its_own_dates_when_one_is_dropped():
         ("anual", "2025-12-31", "2026-02-20"),
         ("trimestre", "2025-09-30", "2025-11-04"),
     ]
+
+
+YEAR_END = date(2025, 12, 31)
+
+
+def dated(i, text, ref_date):
+    r = result(i, text)
+    extra = {"category": "Dados Econômico-Financeiros", "ref_date": ref_date}
+    return replace(r, metadata=r.metadata | extra)
+
+
+def run_change(question, calls, ends=frozenset({YEAR_END})):
+    """A first search that finds a quarter and a fact, and an annual search that finds the year."""
+    ranked = []
+
+    def find(q, codes):
+        return [dated(1, "lucro do trimestre", "2025-03-31"), result(2, "vendeu a fábrica")]  # fmt: skip
+
+    def find_annual(q, codes, years):
+        calls.append((codes, years))
+        return [dated(3, "lucro do ano", "2025-12-31"), dated(4, "Lucro do  ano", "2025-12-31")], set(ends)  # fmt: skip
+
+    def rerank(q, found):
+        ranked.extend(r.chunk_id for r in found)
+        return [Reranked(r, 0.9, n) for n, r in enumerate(found, start=1)]
+
+    graph = textual_subgraph(find, rerank, find_annual=find_annual)
+    graph.invoke({"question": question, "entities": [{"cvm_code": 7}], "fiscal_years": [2025]})  # fmt: skip
+    return ranked
+
+
+def test_a_change_question_ranks_annual_passages_and_drops_the_quarter_and_the_copy():
+    calls = []
+    assert run_change("Por que o lucro mudou em 2025?", calls) == ["c2", "c3"]
+    assert calls == [([7], [2025])]
+
+
+@pytest.mark.parametrize(
+    "question", ["Qual o lucro em 2025?", "Por que o lucro caiu no 1T25?"]
+)
+def test_other_questions_keep_the_first_search(question):
+    calls = []
+    assert run_change(question, calls) == ["c1", "c2"] and calls == []
+
+
+def test_without_a_fiscal_year_in_the_database_the_first_search_is_kept():
+    assert run_change("Por que o lucro mudou em 2031?", [], ends=()) == ["c1", "c2"]
 
 
 def test_subgraph_plugs_into_the_main_graph_and_the_state_stays_json_friendly():

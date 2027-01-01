@@ -18,6 +18,7 @@ from dupla_entrada.graph.answer import (
 )
 from dupla_entrada.graph.change import (
     CHANGE_REMINDER,
+    about_another_company,
     add_comparison,
     asks_change,
     change_lines,
@@ -278,6 +279,29 @@ def test_the_answer_is_verified_against_the_original_passage():
     assert "No 4T25 caiu" not in llm.prompts[0]
     assert state["evidence"][0]["text"] == original
     assert verify_node({**state, **out, "numeric_results": []})["verdict"]["ok"]
+
+
+@pytest.mark.parametrize(
+    ("text", "another"),
+    [
+        ("O lucro líquido recorrente foi de R$ 55,4 milhões, 19% abaixo.", True),  # Copel COM
+        ("O lucro líquido foi de R$ 2,7 bilhões.", False),
+        ("O lucro líquido ajustado foi de R$ 3.382,9 milhões.", False),
+        ("O lucro líquido foi de R$ 55,4 milhões e o lucro líquido total de R$ 2,7 bilhões.", False),
+        ("O lucro líquido foi de US$ 55,4 milhões.", False),  # only reais are compared
+        ("O EBITDA foi de R$ 55,4 milhões.", False),
+        ("O lucro líquido subiu 19%.", False),
+    ],
+)  # fmt: skip
+def test_a_profit_ten_times_away_belongs_to_another_company(text, another):
+    facts = [{"metric": "net_income", "value": "-2687939000"}]
+    assert about_another_company(text, facts) is another
+    assert not about_another_company(text, [])
+
+
+def test_the_profit_of_a_subsidiary_is_not_sent_to_the_model():
+    small = passage(1, "2025-12-31", text="No ano, o lucro líquido foi de R$ 55,4 milhões, com menor despesa operacional e menos tributos.")  # fmt: skip
+    assert kept([small, passage(2, "2025-12-31")]) == [2]
 
 
 def test_the_quarter_judge_must_quote_a_quarter():

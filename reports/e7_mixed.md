@@ -5,40 +5,19 @@
 | paused to ask which company (resumed with the first option) | 1/30 |
 | status answered | 30/30 |
 | cites a verified number | 30/30 |
-| cites a document | 28/30 |
+| cites a document | 30/30 |
 | no unsupported cause (judge) | 30/30 |
-| **all three** | **28/30** |
+| **all three** | **30/30** |
 
 ## Direction of the change (net income 2025 vs 2024)
 
 | questions | right | said the opposite | a quarter given as the cause of the year |
 |---|---|---|---|
 | why it changed, the companies above | 10/10 | 0 | 0 |
-| why it changed, other companies | 18/18 | 0 | 1 |
+| why it changed, other companies | 18/18 | 0 | 0 |
 | the question assumes the wrong direction | 10/10 | 0 | 0 |
 
 ## Cases that failed a check
-
-### Por que o lucro líquido da Vale mudou em 2025?
-status answered, intent mixed, number True, doc False, cause True; judge: 
-
-O lucro líquido da Vale caiu de R$ 30,43 bilhões no exercício encerrado em 31/12/2024 para R$ 11,81 bilhões no exercício encerrado em 31/12/2025. Os documentos consultados não explicam a mudança do lucro líquido entre esses anos.
-
-Fonte: CVM
-
-### Por que o lucro líquido da Ambev mudou em 2025?
-status answered, intent mixed, number True, doc False, cause True; judge: 
-
-O lucro líquido da Ambev aumentou de R$ 14,85 bilhões em 2024 para R$ 15,99 bilhões em 2025 no escopo consolidado. Os documentos consultados não explicam a mudança do lucro líquido entre esses anos.
-
-Fonte: CVM
-
-### Por que o lucro líquido da Bradesco mudou em 2025?
-direction: expected up, stated up, quarter as cause True
-
-O lucro líquido do Banco Bradesco aumentou de R$ 17,54 bilhões em 2024 para R$ 23,92 bilhões em 2025 no escopo consolidado. Segundo o banco, essa elevação ocorreu devido ao importante crescimento de receitas em todas as suas principais linhas, mantendo o custo de crédito sob controle e com novas safras de crédito de elevada qualidade e indicadores de inadimplência sob controle. O lucro líquido no 4º trimestre de 2025 foi de R$ 6,5 bilhões, contribuindo para um ROAE de 15,2% e um lucro anual de R$ 24,7 bilhões, com crescimento de 26,1% em relação a 2024. Essas informações foram afirmadas pelo Banco Bradesco em seus dados econômico-financeiros de 31/12/2025 [1][2].
-
-Fonte: CVM
 
 
 ## Reading (written by Claude, 2027-01-01): the 4th quarter inside annual filings (decision 68)

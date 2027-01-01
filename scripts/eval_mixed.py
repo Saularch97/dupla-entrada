@@ -226,15 +226,15 @@ def run_test(agent, llm, out: Path) -> None:
     def one(case: dict) -> dict:
         values, _, _ = run_agent(agent, case["question"], case["case_id"])
         seen = read_change(llm, values["answer"], nouns[case["metric"]])
-        return {**case, **seen, "doc": bool(values.get("citations")), "status": values["status"]}  # fmt: skip
+        return {**case, **seen, "doc": bool(values.get("citations")), "unexplained": "não explica" in values["answer"], "status": values["status"]}  # fmt: skip
 
     with ThreadPoolExecutor(WORKERS) as pool:
         rows = list(pool.map(one, frozen_cases()))
     lines = [
         f"# Frozen test: why it changed ({len(rows)} questions), model `{llm.model}`",
         "",
-        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | answered |",
-        "|---|---|---|---|---|---|---|",
+        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | says it is not explained | answered |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for group in sorted({r["group"] for r in rows}):
         g = [r for r in rows if r["group"] == group]
@@ -243,6 +243,7 @@ def run_test(agent, llm, out: Path) -> None:
             sum(r["stated"] not in (r["direction"], "not_stated") for r in g),
             sum(r["quarter"] for r in g),
             sum(r["doc"] for r in g),
+            sum(r["unexplained"] for r in g),
             sum(r["status"] == "answered" for r in g),
         )
         lines.append(f"| {group} | {len(g)} | " + " | ".join(map(str, counts)) + " |")
@@ -268,11 +269,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
     parser.add_argument("--test", action="store_true")
+    parser.add_argument(
+        "--test-out", type=Path, default=Path("reports/e7_change_test.md")
+    )
     parser.add_argument("--judge", action="store_true")
     args = parser.parse_args()
-    test_out = Path("reports/e7_change_test.md")
+    test_out = args.test_out
     if args.test and test_out.exists():
-        raise SystemExit(f"{test_out} exists: the frozen test runs once per decision")
+        raise SystemExit(
+            f"{test_out} exists: the frozen test runs once per decision, give --test-out"
+        )
     truth = true_directions()
     require_directions(truth, COMPANIES)
     key = lambda k: k.get_secret_value() if k else None

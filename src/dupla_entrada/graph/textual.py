@@ -12,11 +12,18 @@ checkpointer), never dataclasses.
 import re
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import date
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from dupla_entrada.graph.change import (
+    RESULTS_CATEGORY,
+    asks_about_the_year,
+    next_quarter_end,
+    usable_for_year,
+)
 from dupla_entrada.rag.generate import MIN_SCORE, TOP_EVIDENCE, build_evidence
 from dupla_entrada.rag.hybrid import Result
 from dupla_entrada.rag.rerank import Reranked
@@ -25,6 +32,7 @@ from dupla_entrada.verify.injection import looks_like_injection
 AUDIT_WORDS = re.compile(
     r"\b(auditor\w*|parecer|ressalva\w*|opini[aã]o)\b", re.IGNORECASE
 )
+_ALIKE = 300  # letters and digits compared to call two passages the same
 OPINION_PT = {
     "unqualified": "SEM RESSALVA (opinião não modificada)",
     "qualified": "COM RESSALVA",
@@ -100,18 +108,40 @@ def audit_fact(report: dict) -> dict:
     }
 
 
+def annual_candidates(
+    found: list[Result], annual: list[Result], year_ends: set[date]
+) -> list[Result]:
+    """Both searches without duplicates, minus what cannot explain the year: a quarter's passage
+    would take one of the 5 places and be withheld later. The same filing can be stored twice
+    (two deliveries), so passages that start alike count once. The texts stay as stored."""
+    alike: dict[str, Result] = {}
+    for r in [*found, *annual]:
+        alike.setdefault(re.sub(r"\W+", "", r.text)[:_ALIKE].lower(), r)
+    unique = {r.chunk_id: r for r in alike.values()}
+    rows = [{**r.metadata, "id": r.chunk_id, "text": r.text} for r in unique.values()]
+    return [unique[row["id"]] for row in usable_for_year(rows, year_ends)]
+
+
 def textual_subgraph(
     find_candidates: Callable[[str, list[int]], list[Result]],
     rerank: Callable[[str, list[Result]], list[Reranked]],
     audit: Callable[[int, int], dict] | None = None,
     min_score: float = MIN_SCORE,
+    find_annual: Callable[[str, list[int], list[int]], tuple[list[Result], set[date]]]
+    | None = None,
 ) -> CompiledStateGraph:
-    """`find_candidates(question, cvm_codes)`, `rerank(question, candidates)` and `audit(cvm_code, year)`
+    """`find_annual(question, cvm_codes, years)` gives the annual results and the fiscal year ends;
+    it is used only for a question about the change of a year. `find_candidates(question, cvm_codes)`, `rerank(question, candidates)` and `audit(cvm_code, year)`
     are injected, so the subgraph runs in tests without a database or an API key."""
 
     def retrieve(state: TextState) -> dict:
         codes = [e["cvm_code"] for e in state.get("entities", [])]
         found = find_candidates(state["question"], codes)
+        if find_annual is not None and codes and asks_about_the_year(state["question"]):
+            years = state.get("fiscal_years") or []
+            annual, year_ends = find_annual(state["question"], codes, years)
+            if year_ends:
+                found = annual_candidates(found, annual, year_ends)
         return {"candidates": [asdict(r) for r in found]}
 
     def rerank_node(state: TextState) -> dict:
@@ -160,19 +190,46 @@ def db_textual_subgraph(database_url: str, embedder, reranker) -> CompiledStateG
     """The subgraph wired to the real database, embedder and reranker."""
     import psycopg
 
+    from dupla_entrada.rag.filters import Filters
     from dupla_entrada.rag.hybrid import configure_session
-    from dupla_entrada.rag.search import candidates_for_companies
-    from dupla_entrada.tools.core import get_audit_report
+    from dupla_entrada.rag.search import candidates, candidates_for_companies
+    from dupla_entrada.tools.core import get_audit_report, list_periods
 
     def find(question: str, codes: list[int]) -> list[Result]:
         with psycopg.connect(database_url) as conn:
             configure_session(conn)
             return candidates_for_companies(conn, embedder, question, codes)
 
+    def find_annual(
+        question: str, codes: list[int], years: list[int]
+    ) -> tuple[list[Result], set[date]]:
+        found: list[Result] = []
+        all_ends: set[date] = set()
+        with psycopg.connect(database_url) as conn:
+            configure_session(conn)
+            for code in codes:
+                periods = list_periods(conn, code).get("periods", [])
+                known = [date.fromisoformat(p["fiscal_year_end"]) for p in periods]
+                # no year in the question: the latest one, as plan_metrics does
+                ends = [e for e in known if e.year in years] if years else known[:1]
+                for end in ends:
+                    filters = Filters(
+                        cvm_code=code,
+                        category=RESULTS_CATEGORY,
+                        ref_date_from=end,
+                        ref_date_to=next_quarter_end(end),
+                    )
+                    found += candidates(conn, embedder, question, filters)
+                all_ends.update(ends)
+        return found, all_ends
+
     def audit(cvm_code: int, year: int) -> dict:
         with psycopg.connect(database_url) as conn:
             return get_audit_report(conn, cvm_code, year)
 
     return textual_subgraph(
-        find, lambda q, c: reranker.rerank(q, c, TOP_EVIDENCE), audit
+        find,
+        lambda q, c: reranker.rerank(q, c, TOP_EVIDENCE),
+        audit,
+        find_annual=find_annual,
     )
