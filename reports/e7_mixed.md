@@ -36,6 +36,12 @@ Na demonstração de resultados, o que mais contribuiu para essa variação foi 
 Fonte: CVM
 
 
+## Reading (written by Claude, 2027-01-01): debt and banks (decision 71)
+
+- One run of `gpt-4.1-mini` on `63b7c52`: 28/30 (30/30 in the run before), direction 38/38.
+- Suzano, "qual a receita...": blocked by the verifier. It is not a question about a change, so the code of this decision does not run for it. Asked 10 times, it is blocked 4 times on `main` and 2 times here, always for "R$ 13.113,718 milhões".
+- Magazine Luiza: the judge objected to the sentence written by code ("financial figures without linking them to specific reasons"). The sentence says itself that it shows where, not why. The judge only reads passages, so it cannot confirm a figure from the statements.
+
 ## Reading (written by Claude, 2027-01-01): where the profit changed (decision 70)
 
 - The tables above are one run of `gpt-4.1-mini` on the code of decision 70 (PR #18). Code now adds a sentence from the income statement; it is in 33 of 38 direction answers (the other 5 are banks).
