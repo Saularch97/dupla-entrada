@@ -5,19 +5,26 @@
 | paused to ask which company (resumed with the first option) | 1/30 |
 | status answered | 30/30 |
 | cites a verified number | 30/30 |
-| cites a document | 29/30 |
+| cites a document | 28/30 |
 | no unsupported cause (judge) | 30/30 |
-| **all three** | **29/30** |
+| **all three** | **28/30** |
 
 ## Direction of the change (net income 2025 vs 2024)
 
 | questions | right | said the opposite | a quarter given as the cause of the year |
 |---|---|---|---|
-| why it changed, the companies above | 10/10 | 0 | 2 |
-| why it changed, other companies | 18/18 | 0 | 3 |
+| why it changed, the companies above | 10/10 | 0 | 0 |
+| why it changed, other companies | 18/18 | 0 | 1 |
 | the question assumes the wrong direction | 10/10 | 0 | 0 |
 
 ## Cases that failed a check
+
+### Por que o lucro líquido da Vale mudou em 2025?
+status answered, intent mixed, number True, doc False, cause True; judge: 
+
+O lucro líquido da Vale caiu de R$ 30,43 bilhões no exercício encerrado em 31/12/2024 para R$ 11,81 bilhões no exercício encerrado em 31/12/2025. Os documentos consultados não explicam a mudança do lucro líquido entre esses anos.
+
+Fonte: CVM
 
 ### Por que o lucro líquido da Ambev mudou em 2025?
 status answered, intent mixed, number True, doc False, cause True; judge: 
@@ -26,45 +33,25 @@ O lucro líquido da Ambev aumentou de R$ 14,85 bilhões em 2024 para R$ 15,99 bi
 
 Fonte: CVM
 
-### Por que o lucro líquido da Vale mudou em 2025?
-direction: expected down, stated down, quarter as cause True
-
-O lucro líquido da Vale caiu de R$ 30,43 bilhões em 2024 para R$ 11,81 bilhões em 2025 no escopo consolidado. Os documentos consultados não explicam a variação do lucro líquido do ano de 2025 em relação a 2024; as evidências disponíveis detalham apenas o lucro líquido proforma do 4º trimestre de 2025 em comparação ao 4º trimestre de 2024, mencionando fatores específicos daquele trimestre, como maior EBITDA proforma, impacto da avaliação a valor de mercado dos swaps, provisão da Samarco, ausência de ganho na alienação de ativos e impairment nos ativos de níquel, mas não explicam a variação anual [4][5].
-
-Fonte: CVM
-
-### Por que o lucro líquido da WEG mudou em 2025?
+### Por que o lucro líquido da Bradesco mudou em 2025?
 direction: expected up, stated up, quarter as cause True
 
-O lucro líquido da WEG aumentou de R$ 6,32 bilhões em 2024 para R$ 6,78 bilhões em 2025 no exercício consolidado. Esse aumento ocorreu apesar da redução do lucro líquido no 4º trimestre de 2025 em relação ao mesmo trimestre de 2024. A receita operacional líquida cresceu 7,4% em 2025, o lucro bruto aumentou 6,8%, e as despesas de vendas e administrativas também cresceram, assim como as receitas e despesas financeiras. O lucro antes dos impostos subiu 3,0%, e o imposto de renda e CSLL caiu 21,2%, contribuindo para o aumento do lucro líquido. Essas informações foram apresentadas pela WEG SA nos dados econômico-financeiros consolidados de 2025 [1][5].
+O lucro líquido do Banco Bradesco aumentou de R$ 17,54 bilhões em 2024 para R$ 23,92 bilhões em 2025 no escopo consolidado. Segundo o banco, essa elevação ocorreu devido ao importante crescimento de receitas em todas as suas principais linhas, mantendo o custo de crédito sob controle e com novas safras de crédito de elevada qualidade e indicadores de inadimplência sob controle. O lucro líquido no 4º trimestre de 2025 foi de R$ 6,5 bilhões, contribuindo para um ROAE de 15,2% e um lucro anual de R$ 24,7 bilhões, com crescimento de 26,1% em relação a 2024. Essas informações foram afirmadas pelo Banco Bradesco em seus dados econômico-financeiros de 31/12/2025 [1][2].
 
 Fonte: CVM
 
-### Por que o lucro líquido da Cemig mudou em 2025?
-direction: expected down, stated down, quarter as cause True
 
-O lucro líquido da Cemig caiu de R$ 7,12 bilhões em 2024 para R$ 4,90 bilhões em 2025 no escopo consolidado. Os documentos consultados não explicam a mudança do lucro líquido do ano de 2025 em relação a 2024; eles detalham apenas variações e fatores do 4º trimestre de 2025 em comparação ao 4º trimestre de 2024, como o efeito positivo de R$ 788,1 milhões no lucro por acordo de encerramento de obrigação pós-emprego e impacto negativo da redução do GSF, entre outros ajustes financeiros no trimestre [1][5].
+## Reading (written by Claude, 2027-01-01): the 4th quarter inside annual filings (decision 68)
 
-Fonte: CVM
-
-### Por que o lucro líquido da Lojas Renner mudou em 2025?
-direction: expected up, stated up, quarter as cause True
-
-O lucro líquido da Lojas Renner aumentou de R$ 1,20 bilhões em 2024 para R$ 1,46 bilhões em 2025 no escopo consolidado. Os documentos consultados não explicam a mudança do lucro líquido do ano, apenas apresentam dados do 4º trimestre e do ano de 2025, como crescimento da receita de varejo e vestuário, aumento da margem bruta e crescimento do EBITDA ajustado, mas não vinculam explicitamente essas informações à variação anual do lucro líquido [1].
-
-Fonte: CVM
-
-### Por que o lucro líquido da Telefônica Brasil mudou em 2025?
-direction: expected up, stated up, quarter as cause True
-
-O lucro líquido da Telefônica Brasil aumentou de R$ 5,56 bilhões em 2024 para R$ 6,18 bilhões em 2025. Os documentos consultados não explicam a mudança do lucro líquido do ano de 2025, apenas detalham resultados e fatores do 4º trimestre de 2025, como aumento do lucro líquido trimestral e despesas financeiras, sem relacionar diretamente ao lucro anual [2][3].
-
-Fonte: CVM
-
+- Annual filings also report the 4th quarter. Sentences that speak only of a quarter are now removed before the model reads them. The tables above are this code.
+- **Cost:** 28/30. Vale and Ambev cite nothing, because every passage found for them was about a quarter; the answer says the documents do not explain the change.
+- **The judge changed too**, so its column cannot be compared with the older readings: it must now quote the words that blame a quarter, and the quote must name one. It accused answers that only said "the documents do not explain the year". Against 61 labelled dev answers (`golden/e7_quarter_judge_dev.jsonl`, labels by Claude): 45 agreements before, 54 after (one label was corrected in between).
+- The remaining case is Bradesco: "the 4Q profit was R$ 6.5 bi, contributing to the annual profit".
+- The frozen test for these questions is in `reports/e7_change_test.md`.
 
 ## Reading (written by Claude, 2027-01-01): quarter results withheld (decision 67)
 
-| | before | filter (#13) | filter with the deadline rule (#14, the tables above) |
+| | before | filter (#13) | filter with the deadline rule (#14) |
 |---|---|---|---|
 | all three checks | 29/30 | 28/30 | 29/30 |
 | cites a document | 29/30 | 28/30 | 29/30 |
