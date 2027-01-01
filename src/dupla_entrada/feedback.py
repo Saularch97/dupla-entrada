@@ -3,6 +3,12 @@
     POST /feedback -> build_feedback (the checkpoint of that turn) -> save
     scripts/user_feedback.py -> list_feedback / decide / included -> golden/
 
+E-mails, CPFs and phone numbers are removed before saving (names are not detected). The checkpoint
+of the conversation still holds the question as typed.
+
+Access: whoever holds a `thread_id` and an `answer_id` can rate that answer or replace the verdict.
+Both are random and only sent to the person who asked, which is enough for a demo.
+
 A saved row is only a CANDIDATE. It holds what the agent answered, which is not ground truth: the
 expected value of a numeric case comes from the independent script or a manual check.
 """
@@ -47,9 +53,9 @@ def build_feedback(
         thread_id=thread_id,
         answer_id=answer_id,
         rating=rating,
-        comment=(comment or "").strip() or None,
-        question=values["question"],
-        answer=values["answer"],
+        comment=redact((comment or "").strip()) or None,
+        question=redact(values["question"]),
+        answer=redact(values["answer"]),
         status=values.get("status"),
         intent=values.get("intent"),
         sources=values.get("sources") or [],
@@ -104,8 +110,8 @@ def decide(conn: psycopg.Connection, feedback_id: int, decision: str) -> bool:
 
 
 def candidate(row: dict) -> dict:
-    """An included row as a line of the candidates file: personal data removed, and no expected
-    answer, which the reviewer writes from an independent source."""
+    """An included row as a line of the candidates file, with no expected answer: the reviewer writes
+    it from an independent source. Redacted again, since this file goes to git."""
     return {
         "id": f"feedback-{row['id']}",
         "question": redact(row["question"]),

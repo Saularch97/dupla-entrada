@@ -1,7 +1,11 @@
 """Tester feedback: the endpoint, the table (isolated schema) and the review flow."""
 
+import runpy
+import sys
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import psycopg
@@ -9,7 +13,7 @@ import pytest
 from test_api import make_backend, parse
 
 from dupla_entrada.api.limits import RateLimiter
-from dupla_entrada.api.main import create_app
+from dupla_entrada.api.main import create_app, remember_trace
 from dupla_entrada.config import settings
 from dupla_entrada.evals.regression import ScoreRow, flag_reason
 from dupla_entrada.feedback import (
@@ -83,7 +87,6 @@ async def test_feedback_rejects_unknown_answers_and_bad_input():
             ({"thread_id": "outra"}, 404),
             ({"rating": 0}, 422),
             ({"comment": "a" * 1001}, 422),
-            ({"trace_id": "nope"}, 422),
         ):
             response = await client.post("/feedback", json=good | change)
             assert response.status_code == code, change
@@ -108,6 +111,79 @@ async def test_feedback_has_its_own_rate_limit_and_can_be_off():
 
     await with_app(backend, limited)
     await with_app(make_backend(), off)
+
+
+async def test_the_trace_id_is_the_servers_never_the_clients():
+    backend, saved = recording_backend()
+    real = "a" * 32
+    backend.callbacks = list
+
+    async def scenario(client):
+        answer = await ask(client, "uma pergunta", thread="f.1:x")
+        assert "trace_id" not in answer
+        # what a traced run leaves behind (the stub graph records no trace)
+        config = {"callbacks": [SimpleNamespace(last_trace_id=real)]}
+        remember_trace(backend, "f.1:x", answer["answer_id"], config)
+        body = {"thread_id": "f.1:x", "answer_id": answer["answer_id"], "rating": 1}
+        response = await client.post("/feedback", json=body | {"trace_id": "b" * 32})
+        assert response.status_code == 204
+
+    await with_app(backend, scenario)
+    assert saved[0].trace_id == real
+
+
+async def test_a_paused_question_cannot_be_rated():
+    backend, saved = make_backend(ambiguous=True), []
+    backend.save_feedback = saved.append
+
+    async def scenario(client):
+        await client.post("/ask", json={"question": "lucro do Itaú", "thread_id": "p1"})
+        paused = backend.agent.get_state({"configurable": {"thread_id": "p1"}})
+        body = {
+            "thread_id": "p1",
+            "answer_id": paused.config["configurable"]["checkpoint_id"],
+            "rating": 1,
+        }
+        assert (await client.post("/feedback", json=body)).status_code == 404
+
+    await with_app(backend, scenario)
+    assert saved == []
+
+
+async def test_a_watchlist_reply_has_no_answer_to_rate():
+    async def scenario(client):
+        assert "answer_id" not in await ask(client, "Acompanhe a Petrobras")
+
+    await with_app(make_backend(), scenario)
+
+
+def test_personal_data_is_removed_before_saving():
+    values = {"question": "sou x@y.com, qual o lucro?", "answer": "R$ 1,00"}
+    built = build_feedback(values, "t1", "a1", 1, "CPF 123.456.789-00")
+    assert built.question == "sou [email], qual o lucro?"
+    assert built.comment == "CPF [cpf]"
+
+
+def test_the_review_script_decides_and_exports(conn, monkeypatch, capsys, tmp_path):
+    save(conn, row())
+    (saved,) = list_feedback(conn)
+    script = runpy.run_path("scripts/user_feedback.py")
+    main = script["main"]
+    monkeypatch.setitem(main.__globals__, "CANDIDATES", tmp_path / "c.jsonl")
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: nullcontext(conn))
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["user_feedback.py", *args])
+        main()
+        return capsys.readouterr().out
+
+    assert "1 row(s)" in run("list")
+    assert "include" in run("include", str(saved["id"]))
+    assert "0 row(s)" in run("list")
+    assert "1 case(s)" in run("export")
+    assert f"feedback-{saved['id']}" in (tmp_path / "c.jsonl").read_text("utf-8")
+    with pytest.raises(SystemExit, match="no feedback #999"):
+        run("exclude", "999")
 
 
 def test_a_bad_user_rating_is_flagged_for_review():

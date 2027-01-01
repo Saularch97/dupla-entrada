@@ -62,7 +62,7 @@ function feedbackBar(threadId, data) {
   const post = async () => {
     status.textContent = "enviando…";
     try {
-      const res = await fetch("/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thread_id: threadId, answer_id: data.answer_id, trace_id: data.trace_id, rating, comment: note.value.trim() || null }) });
+      const res = await fetch("/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thread_id: threadId, answer_id: data.answer_id, rating, comment: note.value.trim() || null }) });
       status.textContent = res.ok ? "Obrigado pela avaliação!" : "Não consegui salvar a avaliação.";
     } catch { status.textContent = "Não consegui salvar a avaliação."; }
   };

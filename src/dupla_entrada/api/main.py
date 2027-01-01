@@ -2,12 +2,12 @@
 
     POST /ask     {question, thread_id?, user_id?}      -> SSE stream
     POST /resume  {thread_id, user_id?, choice}         -> SSE stream (answers an `interrupt`)
-    POST /feedback {thread_id, answer_id, rating, comment?, trace_id?} -> 204
+    POST /feedback {thread_id, answer_id, rating, comment?} -> 204
     GET  /health
 
 Events: `start` (thread id), `step` (a node finished), `evidence` (passages found), `interrupt`
 (the user must choose), `token` (a piece of the final answer), `answer` (final text, status,
-citations, sources with provenance, and the ids `/feedback` needs), `error`, `done`.
+citations, sources with provenance, and the `answer_id` that `/feedback` needs), `error`, `done`.
 
 **Tokens are streamed AFTER verification**, never while the model writes: a draft whose numbers fail
 the verifier must not reach the user, so the verified text is cut into word groups at the end.
@@ -67,7 +67,6 @@ class FeedbackRequest(BaseModel):
     answer_id: str = Field(max_length=100, pattern=r"^[\w-]+$")
     rating: Literal[-1, 1]
     comment: str | None = Field(default=None, max_length=1000)
-    trace_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 
 class Health(BaseModel):
@@ -112,6 +111,26 @@ def trace_id_of(config: dict) -> str | None:
     return None
 
 
+# Which Langfuse trace produced each answer. Kept on the server: a trace id sent by the browser
+# would let anyone score another trace. The thread id goes in the key because Store namespace labels
+# cannot contain ".", which a thread id may.
+TRACES = ("answer_trace",)
+
+
+def remember_trace(backend: Backend, thread: str, answer_id: str, config: dict) -> None:
+    """Never raises: losing the link costs only the Langfuse score, not the answer."""
+    if trace_id := trace_id_of(config):
+        try:
+            backend.store.put(TRACES, f"{thread}/{answer_id}", {"trace_id": trace_id})
+        except Exception:
+            log.warning("could not store the trace id", exc_info=True)
+
+
+def trace_of(backend: Backend, thread: str, answer_id: str) -> str | None:
+    item = backend.store.get(TRACES, f"{thread}/{answer_id}")
+    return item.value["trace_id"] if item else None
+
+
 def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str]:
     """Run the graph and yield SSE strings as each node finishes."""
     thread = config["configurable"]["thread_id"]
@@ -139,6 +158,8 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
         snapshot = backend.agent.get_state(config)
         values = snapshot.values
         record_scores(config.get("callbacks", []), values)
+        answer_id = snapshot.config["configurable"]["checkpoint_id"]
+        remember_trace(backend, thread, answer_id, config)
         for piece in word_groups(values["answer"]):
             yield sse("token", {"text": piece})
         yield sse(
@@ -148,8 +169,7 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
                 "status": values["status"],
                 "citations": values.get("citations", []),
                 "sources": values.get("sources", []),
-                "answer_id": snapshot.config["configurable"]["checkpoint_id"],
-                "trace_id": trace_id_of(config),
+                "answer_id": answer_id,
             },
         )
     except (
@@ -292,10 +312,10 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
     @app.post("/feedback", status_code=204, response_model=None)
     def feedback(request: FeedbackRequest, http: Request) -> Response:
         backend: Backend = app.state.backend
-        if blocked := rate_limited(backend, http, backend.feedback_limiter):
-            return blocked
         if backend.save_feedback is None:
             raise HTTPException(status_code=503, detail="feedback is not enabled")
+        if blocked := rate_limited(backend, http, backend.feedback_limiter):
+            return blocked
         snapshot = backend.agent.get_state(
             {
                 "configurable": {
@@ -312,7 +332,7 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
             request.answer_id,
             request.rating,
             request.comment,
-            request.trace_id,
+            trace_of(backend, request.thread_id, request.answer_id),
             backend.release,
         )
         backend.save_feedback(row)
