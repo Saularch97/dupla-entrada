@@ -20,6 +20,19 @@
 ## Cases that failed a check
 
 
+## Reading (written by Claude, 2027-01-01): annual results searched first (decision 69)
+
+| 38 dev questions, one run each | before | after |
+|---|---|---|
+| right direction | 37/38 (one blocked by the verifier) | 38/38 |
+| states a cause (sentences found by a regex) | 9 | 18 |
+| cites no document | 10 | 1 |
+
+- The tables above are this code: 30/30. These questions were used to develop the change, so 30/30 does not estimate new questions: see `reports/e7_change_test_d69.md`.
+- **An error found by reading, which no check caught:** Copel's fall was explained with the profit of its trading subsidiary (R$ 55.4 million; the group made R$ 2.69 billion). The name of the subsidiary was in a sentence about the quarter, which is removed. Passages whose stated profit is more than 10 times away from ours are now withheld.
+- Suzano still has no explanation: in its annual filing the text explains the quarter, and the year is only in tables.
+- Seen in Gerdau: the fall of the net income (69.2%) called a fall of the *adjusted* net income. The verifier checks the number, not its name.
+
 ## Reading (written by Claude, 2027-01-01): the 4th quarter inside annual filings (decision 68)
 
 - Annual filings also report the 4th quarter. Sentences that speak only of a quarter are now removed before the model reads them. The tables above are this code.
