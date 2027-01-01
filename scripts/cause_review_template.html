@@ -51,7 +51,8 @@
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const items = JSON.parse(document.getElementById("data").textContent);
-const KEY = "cause-review-71";
+const BUILD = "__BUILD__";
+const KEY = `cause-review-${BUILD}`;
 let marks = {};
 try { marks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { marks = {}; }
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), text ? { textContent: text } : {}, props);
@@ -104,8 +105,8 @@ for (const item of items) {
 }
 document.getElementById("save").addEventListener("click", () => {
   const cell = (v) => `"${String(v || "").replaceAll('"', '""')}"`;
-  const lines = items.map((i) => [i.id, i.question, marks[i.id]?.verdict, marks[i.id]?.problem, marks[i.id]?.note].map(cell).join(","));
-  const blob = new Blob(["\ufeff" + ["id,question,verdict,problem,note", ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const lines = items.map((i) => [BUILD, i.id, i.question, marks[i.id]?.verdict, marks[i.id]?.problem, marks[i.id]?.note].map(cell).join(","));
+  const blob = new Blob(["\ufeff" + ["build,id,question,verdict,problem,note", ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = el("a", "", { href: URL.createObjectURL(blob), download: "cause_labels.csv" });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

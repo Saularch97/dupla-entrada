@@ -1,6 +1,6 @@
 """Human review of the causes the agent gives for a change (decision 71).
 
-    uv run python scripts/cause_review.py build             # asks the dev questions, writes the page
+    uv run python scripts/cause_review.py build             # writes the page (asks once, then reuses)
     uv run python scripts/cause_review.py score labels.csv  # counts the verdicts of the reviewer
 
 The automatic judge compares an answer with its passages and missed a passage about another company
@@ -9,25 +9,41 @@ would spend it. `build` keeps the answers that state a cause and draws 20 with a
 """
 
 import csv
+import hashlib
+import io
 import json
 import random
+import re
 import runpy
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-PAGE = Path("reports/cause_review.html")
+# in data/, which is not in git: real answers and passages
+ANSWERS = Path("data/cause_review/answers.json")
+PAGE = Path("data/cause_review/page.html")
 TEMPLATE = Path("scripts/cause_review_template.html")
 SIZE, SEED = 20, 71
 DEBT = "Por que a dívida bruta da {c} mudou em 2024?"
+COLUMNS = ("build", "id", "question", "verdict", "problem", "note")
+VERDICTS = ("right", "partly", "wrong", "unsure")
+_NO_CAUSE = re.compile(
+    r"\bnão (?:explic|esclarec|inform|indic|apresent|mencion|detalh)\w*|\b(?:não há|sem) (?:uma )?explica",
+    re.IGNORECASE,
+)
 CODE_SENTENCE = ("Na demonstração de resultados", "No balanço")
 
 
 def cause_of(answer: str) -> str | None:
-    """The part written by the model, or None when it says that the documents do not explain."""
+    """The part written by the model, or None when it says that the documents do not explain. The agent
+    has no marker for that: it is an answer like the others, so this reads the text."""
     body = answer.split("\n\n")[0]
-    return None if "não explica" in body or body.startswith("Não consegui") else body
+    return (
+        None
+        if not body or _NO_CAUSE.search(body) or body.startswith("Não consegui")
+        else body
+    )
 
 
 def ask_dev_questions() -> list[dict]:
@@ -46,7 +62,10 @@ def ask_dev_questions() -> list[dict]:
     questions += [DEBT.format(c=names[code]) for code in names if code in debt]
 
     def one(question: str) -> dict:
-        values, _, _ = m["run_agent"](agent, question, f"review-{question}")
+        try:
+            values, _, _ = m["run_agent"](agent, question, f"review-{question}")
+        except Exception as error:  # noqa: BLE001  one failure must not lose the other answers
+            return {"question": question, "error": repr(error)[:200]}
         cited = {c["n"] for c in values.get("citations", [])}
         passages = [
             {k: e.get(k) for k in ("n", "label", "link", "text")}
@@ -60,8 +79,15 @@ def ask_dev_questions() -> list[dict]:
 
 
 def build() -> None:
-    answers = ask_dev_questions()
-    stating = [a for a in answers if cause_of(a["answer"]) and a["passages"]]
+    """Asks the agent once: later builds reuse the saved answers, so the page stays the same."""
+    if not ANSWERS.exists():
+        ANSWERS.parent.mkdir(parents=True, exist_ok=True)
+        asked = ask_dev_questions()
+        ANSWERS.write_text(json.dumps(asked, ensure_ascii=False, indent=1), "utf-8")
+    answers = json.loads(ANSWERS.read_text("utf-8"))
+    for failed in (a for a in answers if "error" in a):
+        print("not answered:", failed["question"], failed["error"])
+    stating = [a for a in answers if cause_of(a.get("answer", "")) and a["passages"]]
     drawn = random.Random(SEED).sample(stating, min(SIZE, len(stating)))
     for i, item in enumerate(drawn, start=1):
         parts = item.pop("answer").split("\n\n")
@@ -69,18 +95,33 @@ def build() -> None:
         item["cause"] = parts[0]
         item["by_code"] = next((p for p in parts if p.startswith(CODE_SENTENCE)), "")
     data = json.dumps(drawn, ensure_ascii=False).replace("</", "<\\/")
-    PAGE.write_text(TEMPLATE.read_text("utf-8").replace("__DATA__", data), "utf-8")
-    print(f"{len(answers)} answers, {len(stating)} state a cause, {len(drawn)} in {PAGE}")  # fmt: skip
+    # marks are stored under this id: other answers never inherit them
+    build_id = hashlib.sha256(data.encode()).hexdigest()[:12]
+    page = TEMPLATE.read_text("utf-8").replace("__BUILD__", build_id)
+    PAGE.write_text(page.replace("__DATA__", data), "utf-8")
+    print(f"{len(answers)} answers, {len(stating)} state a cause, {len(drawn)} in {PAGE}, build {build_id}")  # fmt: skip
+
+
+def read_labels(path: Path) -> list[dict]:
+    """Excel in Portuguese saves with ";". A missing column or an unknown verdict is an error."""
+    text = path.read_text("utf-8-sig")
+    header = text.split("\n", 1)[0]
+    rows = list(csv.DictReader(io.StringIO(text), delimiter=";" if header.count(";") > header.count(",") else ","))  # fmt: skip
+    missing = set(COLUMNS) - set(rows[0] if rows else ())
+    if missing:
+        raise SystemExit(f"{path}: columns missing: {sorted(missing)}")
+    unknown = {r["verdict"] for r in rows} - {*VERDICTS, ""}
+    if unknown:
+        raise SystemExit(f"{path}: unknown verdicts: {sorted(unknown)}")
+    return rows
 
 
 def score(path: Path) -> None:
-    with path.open(encoding="utf-8-sig", newline="") as file:
-        rows = list(csv.DictReader(file))
+    rows = read_labels(path)
     verdicts = Counter(r["verdict"] or "not reviewed" for r in rows)
     decided = sum(verdicts[v] for v in ("right", "partly", "wrong"))
     print(f"{len(rows)} answers:", dict(verdicts))
-    if decided:
-        print(f"right: {verdicts['right']}/{decided} of the ones decided")
+    print(f"right: {verdicts['right']}/{decided} decided, {verdicts['right']}/{len(rows)} of all")  # fmt: skip
     problems = Counter(r["problem"] for r in rows if r["problem"])
     print("problems:", dict(problems) or "none")
     for r in rows:
