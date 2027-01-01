@@ -3,7 +3,8 @@
     plan_metrics   LLM proposes {company, metrics, years}; CODE expands it into items and validates
                    every item (known metric, applicable to the company's plan type, known company,
                    sane year) BEFORE any tool runs. A refused item keeps its reason and the RN-10
-                   suggestion, it is not silently dropped.
+                   suggestion, it is not silently dropped. "Why did it change?" also gets the
+                   year before (`graph/change.py`).
     get_metric     one task per item (a `Send`), each with its own connection. A failure comes back
                    as a typed error for THAT item; the other tasks are unaffected.
     sanity_check   flags (never edits) a wrong sign or an absurd order of magnitude.
@@ -18,6 +19,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from dupla_entrada.graph.change import add_comparison
 from dupla_entrada.graph.state import MetricOutcome, PlanItem, State
 from dupla_entrada.metrics.definitions import (
     DEFINITIONS,
@@ -195,9 +197,13 @@ def plan_node(
         user = f"Pergunta: {state['question']}\nEmpresas: {names}\nAnos citados: {state.get('fiscal_years') or 'nenhum'}"
         plan = llm.parse(PLAN_SYSTEM, user, Plan)
         defaults = {c: y for c in codes if (y := latest_year(c)) is not None}
+        types = plan_types(sorted(codes))
         valid, rejected = validate_plan(
-            expand(plan, defaults, state["question"]), codes, plan_types(sorted(codes))
+            expand(plan, defaults, state["question"]), codes, types
         )
+        # the user did not ask for these: one that does not apply is dropped without a reason
+        extra, _ = validate_plan(add_comparison(valid, state["question"]), codes, types)
+        valid += extra
         return {"plan": valid, "plan_rejected": rejected}
 
     return plan_metrics

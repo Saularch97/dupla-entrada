@@ -1,0 +1,193 @@
+"""Questions about a change (graph/change.py): the year before is fetched and code sets the direction."""
+
+from decimal import Decimal
+
+import pytest
+from test_numeric_branch import item
+
+from dupla_entrada.graph.answer import (
+    LABELS,
+    SYSTEM,
+    build_user_prompt,
+    deterministic_failure,
+    sources_of,
+)
+from dupla_entrada.graph.change import (
+    add_comparison,
+    asks_change,
+    change_lines,
+    direction,
+    visible,
+)
+from dupla_entrada.graph.fake_llm import FakeLLM
+from dupla_entrada.graph.numeric import Plan, PlanSpec, plan_node
+
+WHY = "Por que o lucro da Suzano mudou em 2025?"
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        (WHY, True),
+        ("Por que o lucro caiu?", True),
+        ("O que explica a queda da receita da Vale?", True),
+        ("Como a receita da WEG evoluiu em 2025?", True),
+        ("pq o lucro subiu", True),
+        ("Qual o lucro da Suzano em 2025?", False),
+        ("Quanto cresceu a receita da Localiza em 2025?", False),
+        ("Por que a Vale emitiu debêntures?", False),
+        ("A Magazine Luiza mudou de diretor?", False),
+    ],
+)
+def test_only_why_or_how_it_changed_asks_for_a_comparison(question, expected):
+    assert asks_change(question) is expected
+
+
+def keys(items):
+    return [(i["metric"], i["fiscal_year"]) for i in items]
+
+
+def test_the_year_before_and_the_growth_are_added_once():
+    extra = add_comparison([item(year=2025)], WHY)
+    assert keys(extra) == [("net_income", 2024), ("yoy_growth", 2025)]
+    assert all(i["auto"] for i in extra)
+    growth = item(metric="yoy_growth", year=2025, base_metric="revenue")
+    assert keys(add_comparison([growth], WHY)) == [("revenue", 2025), ("revenue", 2024)]
+
+
+def test_nothing_is_added_when_it_is_not_needed():
+    assert add_comparison([item(year=2025)], "Qual o lucro em 2025?") == []
+    assert add_comparison([item(year=2024), item(year=2025)], WHY) == []
+
+
+def test_plan_metrics_adds_valid_items_and_hides_the_ones_that_do_not_apply():
+    def plan(metric):
+        spec = PlanSpec(cvm_code=1, metrics=[metric], fiscal_years=[2025])
+        node = plan_node(
+            FakeLLM([Plan(items=[spec])]),
+            lambda codes: dict.fromkeys(codes, "non_financial"),
+            lambda code: 2025,
+        )
+        return node({"question": WHY, "entities": [{"cvm_code": 1, "name": "X"}]})
+
+    assert keys(plan("net_income")["plan"]) == [
+        ("net_income", 2025),
+        ("net_income", 2024),
+        ("yoy_growth", 2025),
+    ]
+    rejected = plan("financial_intermediation_income")
+    assert rejected["plan"] == [] and len(rejected["plan_rejected"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        (-7, 13, "prejuízo para lucro"),
+        (7, -13, "lucro para prejuízo"),
+        (-7, -3, "MELHOROU, o prejuízo diminuiu"),
+        (-3, -7, "PIOROU, o prejuízo aumentou"),
+        (3, 7, "AUMENTOU"),
+        (7, 3, "CAIU"),
+        (7, 7, "NÃO MUDOU"),
+    ],
+)
+def test_direction_of_a_profit_or_loss(before, after, expected):
+    assert expected in direction("net_income", Decimal(before), Decimal(after))
+
+
+def test_loss_words_are_only_for_net_income():
+    assert direction("equity", Decimal(-7), Decimal(13)) == "AUMENTOU"
+
+
+def outcome(value, year, metric="net_income", auto=False, error=None, **fields):
+    request = item(metric=metric, year=year)
+    if metric == "yoy_growth":
+        request["base_metric"] = "net_income"
+    if auto:
+        request["auto"] = True
+    result = {
+        "metric": metric,
+        "value": value,
+        "unit": "ratio" if metric == "yoy_growth" else "BRL",
+        "label": "",
+        "scope": "consolidated",
+        "cvm_code": 1,
+        "company_name": "SUZANO",
+        "fiscal_year_end": f"{year}-12-31",
+        "version": 1,
+        "doc_id": 1,
+        "provenance": [],
+        **fields,
+    }
+    return {
+        "request": request,
+        "result": None if error else result,
+        "error": {"error": "no data", "type": error} if error else None,
+    }
+
+
+NOW = outcome("13437687000", 2025)
+BEFORE = outcome("-7044706000", 2024, auto=True)
+GROWTH = outcome("2.9074", 2025, "yoy_growth", auto=True)
+
+
+def test_the_prompt_states_the_direction_and_both_values():
+    state = {"question": WHY, "numeric_results": [NOW, BEFORE, GROWTH]}
+    prompt = build_user_prompt(state)
+    assert "MELHOROU, passou de prejuízo para lucro" in prompt
+    assert (
+        "de prejuízo de R$ 7,04 bilhões (exercício 2024)" in prompt
+        and "R$ 13,44 bilhões" in prompt
+    )
+    assert "290" not in prompt  # a growth over a loss is not shown
+    assert [s["fiscal_year_end"][:4] for s in sources_of(state)] == ["2025", "2024"]
+
+
+def test_other_questions_keep_the_prompt_they_had():
+    prompt = build_user_prompt({"question": "Qual o lucro?", "numeric_results": [NOW]})
+    assert "VARIAÇÕES" not in prompt and "VARIAÇÕES" not in SYSTEM
+
+
+def test_without_the_level_of_the_year_before_the_growth_gives_the_direction():
+    missing = outcome("0", 2023, auto=True, error="PeriodNotFound")
+    growth = outcome("-1.49", 2024, "yoy_growth", auto=True)
+    results = [outcome("-7044706000", 2024), missing, growth]
+    (line,) = change_lines(results, LABELS, WHY)
+    assert "CAIU no exercício 2024" in line
+    assert visible(results) == [results[0], growth]  # the failed extra is not reported
+
+
+def test_without_any_comparison_the_model_is_told_not_to_guess():
+    (line,) = change_lines([NOW], LABELS, WHY)
+    assert "não diga se subiu ou caiu" in line
+
+
+def test_values_of_different_scopes_are_not_compared():
+    other = outcome("1", 2024, auto=True, scope="individual")
+    (line,) = change_lines([NOW, other], LABELS, WHY)
+    assert "sem dado do exercício anterior" in line
+
+
+def test_eps_is_compared_within_each_share_class():
+    def eps(value, year, label):
+        return outcome(value, year, "eps", label=label, unit="BRL_per_share")
+
+    results = [eps("2", 2025, "ON"), eps("3", 2025, "PN"), eps("1", 2024, "ON"), eps("4", 2024, "PN")]  # fmt: skip
+    on, pn = change_lines(results, LABELS, WHY)
+    assert "(ON): AUMENTOU" in on and "(PN): CAIU" in pn
+
+
+def test_two_named_years_get_one_line_and_other_questions_get_none():
+    results = [NOW, outcome("-7044706000", 2024)]
+    assert len(change_lines(results, LABELS, WHY)) == 1
+    assert change_lines(results, LABELS, "Qual o lucro em 2024 e 2025?") == []
+
+
+def test_the_year_before_alone_does_not_answer_for_a_missing_year():
+    state = {
+        "question": WHY,
+        "intent": "numeric",
+        "numeric_results": [outcome("0", 2026, error="PeriodNotFound"), outcome("1", 2025, auto=True)],
+    }  # fmt: skip
+    _, status, reason = deterministic_failure(state)
+    assert (status, reason) == ("refused", "no_data")

@@ -1,17 +1,28 @@
 """Mixed questions through the whole agent, with a checklist (card F3-10, RN-14).
 
-    uv run python scripts/eval_mixed.py
+    uv run python scripts/eval_mixed.py [--out reports/e7_mixed.md]
 
 30 pt-BR questions ("why did X change", "X's profit and what the company said"). For each answer:
   1. cites a verified number   (programmatic: a `sources` entry exists and its formatted value is in the text)
   2. cites a document          (programmatic: at least one citation with a chunk id)
   3. no unsupported cause      (LLM judge: does a CITED passage state every cause the answer asserts?)
-The 30 questions are dev only (written by Claude, with the company list of the universe): there is
+  4. right direction           ("why did net income change" only: did it say up when it went up?)
+A second list checks ONLY the direction: other companies, and questions that assume the wrong one
+("why did it fall" when it rose). The true direction is the sign of the growth in
+`golden/golden_derived_dev.jsonl`, built from the raw CSVs without `metrics/`; an LLM reads which
+direction the answer states.
+The questions are dev only (written by Claude, with the company list of the universe): there is
 no frozen test for this eval, so a prompt change made after reading them must be said so.
 Live: OpenAI/Anthropic + Voyage. Writes `reports/e7_mixed.md`. Source: CVM ("Fonte: CVM").
 """
 
+import argparse
+import csv
+import json
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
@@ -51,6 +62,45 @@ Liste mentalmente cada CAUSA que a resposta afirma para uma variação (por que 
 Se a resposta diz que os documentos não explicam o motivo, has_causal_claim=false."""
 
 
+WHY = TEMPLATES[0]
+WORKERS = 8
+DIRECTION_JUDGE = """Leia a RESPOSTA e diga em que direção ela afirma que o lucro líquido ANUAL da empresa foi, de um ano para o outro.
+- up: aumentou, cresceu, melhorou, passou de prejuízo para lucro, ou o prejuízo diminuiu.
+- down: caiu, piorou, foi impactado ou pressionado negativamente, passou de lucro para prejuízo, ou o prejuízo aumentou.
+- not_stated: a resposta não diz a direção do resultado anual (falar só de um trimestre é not_stated).
+quarter_as_cause: true se a resposta apresenta dados ou efeitos de um trimestre (1T, 2T, 3T, 4T) como causa, influência ou contribuição para a mudança do resultado do ANO; false se ela só diz que os documentos não explicam o ano, ou se não usa trimestres assim.
+Use só o que a resposta diz. Não use conhecimento próprio."""
+
+
+class DirectionVerdict(BaseModel):
+    direction: Literal["up", "down", "not_stated"]
+    quarter_as_cause: bool
+
+
+def true_directions() -> dict[str, str]:
+    """{company name: "up" | "down"} for net income 2025 vs 2024, from the independent golden file."""
+    rows = [
+        json.loads(line)
+        for line in Path("golden/golden_derived_dev.jsonl").read_text().splitlines()
+    ]
+    growth = {
+        r["cvm_code"]: Decimal(r["expected_value"])
+        for r in rows
+        if r["metric"] == "yoy_growth"
+        and r.get("base_metric") == "net_income"
+        and r["scope"] == "consolidated"
+        and r["ref_date"].startswith("2025")
+        and r.get("expected_value") is not None
+    }
+    with Path("seeds/mvp_universe.csv").open(encoding="utf-8") as file:
+        names = {int(r["cvm_code"]): r["name"] for r in csv.DictReader(file)}
+    return {
+        names[code]: "up" if value > 0 else "down"
+        for code, value in growth.items()
+        if code in names and value != 0
+    }
+
+
 class JudgeVerdict(BaseModel):
     has_causal_claim: bool
     supported: bool
@@ -65,7 +115,71 @@ def passages_of(agent, config, citations: list[dict]) -> str:
     )
 
 
+def run_agent(agent, question: str, thread: str) -> tuple[dict, dict, bool]:
+    """(final state, config, whether it paused to ask which company)."""
+    config = run_config(thread)
+    agent.invoke({"question": question}, config)
+    asked = bool(agent.get_state(config).next)
+    if asked:  # an ambiguity (e.g. Localiza Rent a Car vs Localiza Fleet): choose the first option
+        options = agent.get_state(config).tasks[0].interrupts[0].value["options"]
+        agent.invoke(Command(resume=options[0]["cvm_code"]), config)
+    return agent.get_state(config).values, config, asked
+
+
+def read_change(llm, answer: str) -> dict:
+    verdict = llm.parse(DIRECTION_JUDGE, f"RESPOSTA:\n{answer}", DirectionVerdict)
+    return {"stated": verdict.direction, "quarter": verdict.quarter_as_cause}
+
+
+def check_mixed(agent, llm, question: str, thread: str, expected: str | None) -> dict:
+    values, config, asked = run_agent(agent, question, thread)
+    sources, citations = values.get("sources", []), values.get("citations", [])
+    text = values["answer"]
+    results = [
+        NumericResult.model_validate(o["result"])
+        for o in values.get("numeric_results", [])
+        if o.get("result")
+    ]
+    numbers = [n for n in extract_numbers(text).numbers if n.kind in ("brl", "percent")]
+    verdict = None
+    if citations:
+        verdict = llm.parse(
+            JUDGE,
+            f"RESPOSTA:\n{text}\n\nPASSAGENS:\n{passages_of(agent, config, citations)}",
+            JudgeVerdict,
+        )
+    return {
+        "q": question,
+        "status": values["status"],
+        "asked": asked,
+        "intent": values.get("intent"),
+        "number_ok": bool(sources) and any(_matches(n, results) for n in numbers),
+        "doc_ok": any(c.get("chunk_id") for c in citations),
+        "cause_ok": verdict is None
+        or not verdict.has_causal_claim
+        or verdict.supported,
+        "judge": verdict.reason if verdict else "",
+        "expected": expected,
+        **(read_change(llm, text) if expected else {}),
+        "answer": text,
+    }
+
+
+def check_direction(agent, llm, kind: str, question: str, expected: str) -> dict:
+    values, _, _ = run_agent(agent, question, f"{kind}-{question}")
+    return {
+        "kind": kind,
+        "q": question,
+        "expected": expected,
+        **read_change(llm, values["answer"]),
+        "answer": values["answer"],
+    }
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
+    args = parser.parse_args()
     key = lambda k: k.get_secret_value() if k else None
     llm = make_llm(
         settings.generation_provider,
@@ -81,52 +195,39 @@ def main() -> None:
         InMemorySaver(),
         InMemoryStore(),
     )
-    rows = []
-    questions = [t.format(c=c) for c in COMPANIES for t in TEMPLATES]
-    for i, question in enumerate(questions):
-        config = run_config(f"mixed-{i}")
-        agent.invoke({"question": question}, config)
-        asked = bool(agent.get_state(config).next)
-        if asked:  # an ambiguity (e.g. Localiza Rent a Car vs Localiza Fleet): choose the first option
-            options = agent.get_state(config).tasks[0].interrupts[0].value["options"]
-            agent.invoke(Command(resume=options[0]["cvm_code"]), config)
-        values = agent.get_state(config).values
-        sources, citations = values.get("sources", []), values.get("citations", [])
-        text = values["answer"]
-        results = [
-            NumericResult.model_validate(o["result"])
-            for o in values.get("numeric_results", [])
-            if o.get("result")
+    truth = true_directions()
+    wrong = {"up": "caiu", "down": "subiu"}
+    mixed = [
+        (t.format(c=c), truth[c] if t == WHY else None)
+        for c in COMPANIES
+        for t in TEMPLATES
+    ]
+    extra = [
+        ("other", WHY.format(c=c), d) for c, d in truth.items() if c not in COMPANIES
+    ]
+    extra += [
+        ("wrong premise", f"Por que o lucro líquido da {c} {wrong[truth[c]]} em 2025?", truth[c])
+        for c in COMPANIES
+    ]  # fmt: skip
+    with ThreadPoolExecutor(WORKERS) as pool:
+        first = [
+            pool.submit(check_mixed, agent, llm, q, f"mixed-{i}", d)
+            for i, (q, d) in enumerate(mixed)
         ]
-        numbers = [
-            n for n in extract_numbers(text).numbers if n.kind in ("brl", "percent")
-        ]
-        number_ok = bool(sources) and any(_matches(n, results) for n in numbers)
-        doc_ok = any(c.get("chunk_id") for c in citations)
-        verdict = None
-        if citations:
-            verdict = llm.parse(
-                JUDGE,
-                f"RESPOSTA:\n{text}\n\nPASSAGENS:\n{passages_of(agent, config, citations)}",
-                JudgeVerdict,
-            )
-        cause_ok = verdict is None or not verdict.has_causal_claim or verdict.supported
-        rows.append(
-            {
-                "q": question,
-                "status": values["status"],
-                "asked": asked,
-                "intent": values.get("intent"),
-                "number_ok": number_ok,
-                "doc_ok": doc_ok,
-                "cause_ok": cause_ok,
-                "judge": verdict.reason if verdict else "",
-                "answer": text,
-            }
-        )
-        print(i, values["status"], number_ok, doc_ok, cause_ok, flush=True)
+        second = [pool.submit(check_direction, agent, llm, *case) for case in extra]
+        rows = [f.result() for f in first]
+        directions = [f.result() for f in second]
     n = len(rows)
     ok = [r for r in rows if r["number_ok"] and r["doc_ok"] and r["cause_ok"]]
+    directions = [{**r, "kind": "mixed"} for r in rows if r["expected"]] + directions
+
+    def score(kind: str) -> str:
+        group = [r for r in directions if r["kind"] == kind]
+        right = sum(r["stated"] == r["expected"] for r in group)
+        opposite = sum(r["stated"] not in (r["expected"], "not_stated") for r in group)
+        quarter = sum(r["quarter"] for r in group)
+        return f"{right}/{len(group)} | {opposite} | {quarter}"
+
     lines = [
         f"# Mixed questions (dev, {n}), model `{llm.model}`",
         "",
@@ -138,6 +239,14 @@ def main() -> None:
         f"| cites a document | {sum(r['doc_ok'] for r in rows)}/{n} |",
         f"| no unsupported cause (judge) | {sum(r['cause_ok'] for r in rows)}/{n} |",
         f"| **all three** | **{len(ok)}/{n}** |",
+        "",
+        "## Direction of the change (net income 2025 vs 2024)",
+        "",
+        "| questions | right | said the opposite | a quarter given as the cause of the year |",
+        "|---|---|---|---|",
+        f"| why it changed, the companies above | {score('mixed')} |",
+        f"| why it changed, other companies | {score('other')} |",
+        f"| the question assumes the wrong direction | {score('wrong premise')} |",
         "",
         "## Cases that failed a check",
         "",
@@ -151,8 +260,17 @@ def main() -> None:
                 r["answer"],
                 "",
             ]
-    Path("reports/e7_mixed.md").write_text("\n".join(lines) + "\n", "utf-8")
-    print("\n".join(lines[:12]))
+    for r in directions:
+        if r["stated"] != r["expected"] or r["quarter"]:
+            lines += [
+                f"### {r['q']}",
+                f"direction: expected {r['expected']}, stated {r['stated']}, quarter as cause {r['quarter']}",
+                "",
+                r["answer"],
+                "",
+            ]
+    args.out.write_text("\n".join(lines) + "\n", "utf-8")
+    print("\n".join(lines[:19]))
 
 
 if __name__ == "__main__":
