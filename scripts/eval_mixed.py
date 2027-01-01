@@ -1,6 +1,8 @@
 """Mixed questions through the whole agent, with a checklist (card F3-10, RN-14).
 
     uv run python scripts/eval_mixed.py [--out reports/e7_mixed.md]
+    uv run python scripts/eval_mixed.py --test     # the frozen direction test, once
+    uv run python scripts/eval_mixed.py --judge    # the quarter judge against labelled answers
 
 30 pt-BR questions ("why did X change", "X's profit and what the company said"). For each answer:
   1. cites a verified number   (programmatic: a `sources` entry exists and its formatted value is in the text)
@@ -11,14 +13,17 @@ A second list checks ONLY the direction: other companies, and questions that ass
 ("why did it fall" when it rose). The true direction is the sign of the growth in
 `golden/golden_derived_dev.jsonl`, built from the raw CSVs without `metrics/`; an LLM reads which
 direction the answer states.
-The questions are dev only (written by Claude, with the company list of the universe): there is
-no frozen test for this eval, so a prompt change made after reading them must be said so.
+These questions are dev (written by Claude, with the company list of the universe). The frozen test
+is `golden/e7_change_test.jsonl` (`scripts/build_e7_change.py`): other metric, other year, direction
+and quarter only. Never tune on it. Do not read its failed answers to change a prompt or a rule.
 Live: OpenAI/Anthropic + Voyage. Writes `reports/e7_mixed.md`. Source: CVM ("Fonte: CVM").
 """
 
 import argparse
 import csv
+import hashlib
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
@@ -64,16 +69,21 @@ Se a resposta diz que os documentos não explicam o motivo, has_causal_claim=fal
 
 WHY = TEMPLATES[0]
 WORKERS = 8
-DIRECTION_JUDGE = """Leia a RESPOSTA e diga em que direção ela afirma que o lucro líquido ANUAL da empresa foi, de um ano para o outro.
+DIRECTION_JUDGE = """Leia a RESPOSTA e diga em que direção ela afirma que {metric} ANUAL da empresa foi, de um ano para o outro.
 - up: aumentou, cresceu, melhorou, passou de prejuízo para lucro, ou o prejuízo diminuiu.
 - down: caiu, piorou, foi impactado ou pressionado negativamente, passou de lucro para prejuízo, ou o prejuízo aumentou.
 - not_stated: a resposta não diz a direção do resultado anual (falar só de um trimestre é not_stated).
-quarter_as_cause: true se a resposta apresenta dados ou efeitos de um trimestre (1T, 2T, 3T, 4T) como causa, influência ou contribuição para a mudança do resultado do ANO; false se ela só diz que os documentos não explicam o ano, ou se não usa trimestres assim.
+quarter_evidence: copie da RESPOSTA o trecho em que um fato de UM trimestre (1T, 2T, 3T, 4T) é dado como causa, influência ou contribuição para a mudança do ANO. Deixe vazio ("") em todos os outros casos:
+- a resposta diz que os documentos não explicam o ano, mesmo que descreva o que houve num trimestre;
+- o trimestre é citado sem ligação com o resultado do ano, ou só para explicar o próprio trimestre;
+- as causas dadas são do ano inteiro, ou não citam trimestre nenhum.
+quarter_as_cause: true só se quarter_evidence não está vazio.
 Use só o que a resposta diz. Não use conhecimento próprio."""
 
 
 class DirectionVerdict(BaseModel):
     direction: Literal["up", "down", "not_stated"]
+    quarter_evidence: str  # before the verdict: the judge must quote what it accuses
     quarter_as_cause: bool
 
 
@@ -138,9 +148,21 @@ def run_agent(agent, question: str, thread: str) -> tuple[dict, dict, bool]:
     return agent.get_state(config).values, config, asked
 
 
-def read_change(llm, answer: str) -> dict:
-    verdict = llm.parse(DIRECTION_JUDGE, f"RESPOSTA:\n{answer}", DirectionVerdict)
-    return {"stated": verdict.direction, "quarter": verdict.quarter_as_cause}
+def names_a_quarter(text: str) -> bool:
+    """The judge accused answers that never mention a quarter: its quote must name one."""
+    return bool(
+        re.search(r"\b[1-4]\s?[TQ]\s?(?:20)?\d\d|trimestr", text, re.IGNORECASE)
+    )
+
+
+def read_change(llm, answer: str, metric: str = "o lucro líquido") -> dict:
+    prompt = DIRECTION_JUDGE.replace("{metric}", metric)
+    verdict = llm.parse(prompt, f"RESPOSTA:\n{answer}", DirectionVerdict)
+    return {
+        "stated": verdict.direction,
+        "quarter": verdict.quarter_as_cause
+        and names_a_quarter(verdict.quarter_evidence),
+    }
 
 
 def check_mixed(agent, llm, question: str, thread: str, expected: str | None) -> dict:
@@ -188,10 +210,69 @@ def check_direction(agent, llm, kind: str, question: str, expected: str) -> dict
     }
 
 
+def frozen_cases() -> list[dict]:
+    path = Path("golden/e7_change_test.jsonl")
+    digest = Path("golden/e7_change_test.sha256").read_text("utf-8").split()[0]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise SystemExit("e7_change_test changed since it was frozen")
+    return [json.loads(line) for line in path.read_text("utf-8").splitlines()]
+
+
+def run_test(agent, llm, out: Path) -> None:
+    """The frozen questions. Writes counts and case ids only: the answers stay out of the report, so
+    that nobody tunes on them."""
+    nouns = {"net_income": "o lucro líquido", "revenue": "a receita"}
+
+    def one(case: dict) -> dict:
+        values, _, _ = run_agent(agent, case["question"], case["case_id"])
+        seen = read_change(llm, values["answer"], nouns[case["metric"]])
+        return {**case, **seen, "doc": bool(values.get("citations")), "status": values["status"]}  # fmt: skip
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        rows = list(pool.map(one, frozen_cases()))
+    lines = [
+        f"# Frozen test: why it changed ({len(rows)} questions), model `{llm.model}`",
+        "",
+        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | answered |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for group in sorted({r["group"] for r in rows}):
+        g = [r for r in rows if r["group"] == group]
+        counts = (
+            sum(r["stated"] == r["direction"] for r in g),
+            sum(r["stated"] not in (r["direction"], "not_stated") for r in g),
+            sum(r["quarter"] for r in g),
+            sum(r["doc"] for r in g),
+            sum(r["status"] == "answered" for r in g),
+        )
+        lines.append(f"| {group} | {len(g)} | " + " | ".join(map(str, counts)) + " |")
+    wrong = [f"{r['case_id']} ({r['stated']}, {r['status']})" for r in rows if r["stated"] != r["direction"]]  # fmt: skip
+    lines += ["", f"Direction not right: {', '.join(wrong) or 'none'}"]
+    lines += ["", f"Quarter as cause: {', '.join(r['case_id'] for r in rows if r['quarter']) or 'none'}"]  # fmt: skip
+    out.write_text("\n".join(lines) + "\n", "utf-8")
+    print("\n".join(lines))
+
+
+def check_judge(llm) -> None:
+    path = Path("golden/e7_quarter_judge_dev.jsonl")
+    rows = [json.loads(line) for line in path.read_text("utf-8").splitlines()]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        said = list(pool.map(lambda r: read_change(llm, r["answer"])["quarter"], rows))
+    pairs = [(r["quarter_as_cause"], s) for r, s in zip(rows, said, strict=True)]
+    print(f"agree {sum(a == b for a, b in pairs)}/{len(pairs)}")
+    print(f"found {pairs.count((True, True))} of {sum(a for a, _ in pairs)} real cases")
+    print(f"false alarms {pairs.count((False, True))}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
+    parser.add_argument("--test", action="store_true")
+    parser.add_argument("--judge", action="store_true")
     args = parser.parse_args()
+    test_out = Path("reports/e7_change_test.md")
+    if args.test and test_out.exists():
+        raise SystemExit(f"{test_out} exists: the frozen test runs once per decision")
     truth = true_directions()
     require_directions(truth, COMPANIES)
     key = lambda k: k.get_secret_value() if k else None
@@ -201,6 +282,8 @@ def main() -> None:
         key(settings.anthropic_api_key),
         key(settings.openai_api_key),
     )
+    if args.judge:
+        return check_judge(llm)
     agent = build_agent(
         llm,
         Embedder(VOYAGE_4),
@@ -209,6 +292,8 @@ def main() -> None:
         InMemorySaver(),
         InMemoryStore(),
     )
+    if args.test:
+        return run_test(agent, llm, test_out)
     wrong = {"up": "caiu", "down": "subiu"}
     mixed = [
         (t.format(c=c), truth[c] if t == WHY else None)

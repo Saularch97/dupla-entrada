@@ -71,7 +71,9 @@ def bank_codes(registry_path: Path) -> set[int]:
 Line = tuple[str, str, Decimal]  # account code, account name, value in reais
 
 
-def load_lines(zip_path: Path, order: str = LATEST) -> tuple[dict, set]:
+def load_lines(
+    zip_path: Path, order: str = LATEST, year: int = 2025
+) -> tuple[dict, set]:
     """lines[(cvm, ref_date, scope, statement)] = {account_code: (name, value)}, highest version only.
 
     Also returns the keys that the raw file contradicts itself on (two values, same key).
@@ -81,7 +83,7 @@ def load_lines(zip_path: Path, order: str = LATEST) -> tuple[dict, set]:
     names: dict[tuple, str] = {}
     for statement in ("BPA", "BPP", "DRE"):
         for scope_code, scope in SCOPES:
-            for row in read_statement(zip_path, statement, scope_code, order=order):
+            for row in read_statement(zip_path, statement, scope_code, year, order):
                 cvm, ref, version = (
                     int(row["CD_CVM"]),
                     row["DT_REFER"],

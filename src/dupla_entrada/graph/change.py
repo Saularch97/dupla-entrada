@@ -5,6 +5,7 @@
     visible(outcomes)            what synthesize shows: an `auto` item that failed is not reported
     change_lines(outcomes)       the direction, decided by code and given to the model as a fact
     year_evidence(evidence, ...) drops the results of a quarter: they do not explain the year
+    without_quarters(text)       the same inside annual results, which also report the 4th quarter
 
 Without this the model got one value and a few quarterly passages, and guessed the direction: it
 said Suzano's 2025 profit was "impacted negatively" when it went from a loss to a profit.
@@ -48,6 +49,29 @@ _CHANGE = re.compile(
 _QUARTER = re.compile(
     r"\b[1-4]\s?[TQ]\s?(?:20)?\d\d\b|\btrimestr\w+|\bsemestr\w+", re.IGNORECASE
 )
+_QUARTER_PERIOD = re.compile(
+    # "quarto trimestre de 2025", "trimestre do ano": the year belongs to the quarter
+    rf"(?:{_QUARTER.pattern})(?:\s+(?:de\s+20\d\d|do\s+ano(?:\s+de\s+20\d\d)?))?"
+    r"|\bmesmo per[ií]odo d[eo]\s+(?:ano anterior|20\d\d)"
+    # a closing date or a month is not the year: "31 de dezembro de 2025", "31/12/2025"
+    r"|\b(?:janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro"
+    r"|dezembro)\s+de\s+20\d\d|\b\d{1,2}/\d{1,2}/20\d\d",
+    re.IGNORECASE,
+)
+# A year number alone is not enough: in two-column PDFs a stray "2025" lands in any sentence, and a
+# 4th-quarter figure of Copel then lost its quarter and was shown as the year's.
+_YEAR_PERIOD = re.compile(
+    r"\b(?:em|de|a|e|x|vs\.?|versus|ante|contra|para)\s+20\d\d\b|\b20\d\d\s+(?:[xX]\s+)?20\d\d\b|\b12M\d\d\b|\b(?:no|do|ao|o|neste) ano\b(?! anterior)|\banua(?:l|is)\b"
+    r"|\b(?:12|doze) meses\b|\bexerc[ií]cios?\b",
+    re.IGNORECASE,
+)
+_SENTENCE_END = re.compile(r"(?<=[.;:])\s+(?=[A-ZÀ-Ú0-9(▪•])|\n\s*\n")
+# "Resultados 4T25 | 9": a short line with a bar is a page header or footer. On 40 annual passages of
+# the dev questions, 80 to 200 give the same text; 40 changes 1 passage and 0 changes 2.
+_PAGE_MARK = 80
+# Less than this left of a passage is a heading, not evidence. On the same passages 1 to 150 keep the
+# same 31; 9 were only about a quarter and are left empty.
+_MIN_TEXT = 100
 _RESULTS_CATEGORY = "Dados Econômico-Financeiros"
 
 
@@ -132,6 +156,30 @@ def next_quarter_end(year_end: date) -> date:
     return date(year, month, monthrange(year, month)[1])
 
 
+def without_quarters(text: str) -> str:
+    """`text` without the sentences that report only a quarter.
+
+    A sentence that names the year, alone or with a quarter, stays. One that names no period
+    ("Esse resultado reflete...") follows the sentence before it, also after a blank line: PDFs put
+    one between a 4Q heading and its list, and stopping there showed 4Q figures of Copel, Cemig and
+    Vale without their quarter. Mistakes lean to dropping. Only the prompt gets this text: `verify`
+    checks the answer against the original passage."""
+    kept: list[str] = []
+    in_quarter = False
+    for sentence in _SENTENCE_END.split(text):
+        names_year = bool(_YEAR_PERIOD.search(_QUARTER_PERIOD.sub(" ", sentence)))
+        names_quarter = bool(_QUARTER.search(sentence))
+        if names_quarter and not names_year:
+            if "|" not in sentence or len(sentence) > _PAGE_MARK:
+                in_quarter = True
+            continue
+        if names_year:
+            in_quarter = False
+        if not in_quarter:
+            kept.append(sentence)
+    return "\n".join(kept)
+
+
 def year_evidence(
     evidence: list[dict], outcomes: list[MetricOutcome], question: str
 ) -> list[dict]:
@@ -154,11 +202,13 @@ def year_evidence(
     if not year_ends:
         return evidence
 
-    def covers_the_year(e: dict) -> bool:
-        reports_results = e.get("category") == _RESULTS_CATEGORY or _QUARTER.search(
-            e["text"]
+    def reports_results(e: dict) -> bool:
+        return e.get("category") == _RESULTS_CATEGORY or bool(
+            _QUARTER.search(e["text"])
         )
-        if not e.get("ref_date") or not reports_results:
+
+    def covers_the_year(e: dict) -> bool:
+        if not e.get("ref_date"):
             return True
         ref = date.fromisoformat(e["ref_date"][:10])
         same_day = (e.get("delivered_at") or "")[:10] == e["ref_date"][:10]
@@ -168,7 +218,15 @@ def year_evidence(
             for end in year_ends
         )
 
-    return [e for e in evidence if covers_the_year(e)]
+    usable = []
+    for e in evidence:
+        if not reports_results(e):
+            usable.append(e)
+        elif covers_the_year(e):
+            text = without_quarters(e["text"])
+            if text == e["text"] or len(text) >= _MIN_TEXT:
+                usable.append({**e, "text": text})
+    return usable
 
 
 def direction(metric: str, before: Decimal, after: Decimal) -> str:

@@ -35,10 +35,24 @@ def test_golden_does_not_import_the_code_it_tests(module):
 
 def test_the_frozen_test_file_has_not_changed():
     """E1 to E3 test split: if this fails, someone regenerated or edited it. Never tune while looking at test."""
-    for name in ("golden_numeric_test", "golden_derived_test"):
+    for name in ("golden_numeric_test", "golden_derived_test", "e7_change_test"):
         expected = (GOLDEN / f"{name}.sha256").read_text().split()[0]
 
         assert file_sha256(GOLDEN / f"{name}.jsonl") == expected, name
+
+
+def test_the_change_test_is_built_without_the_code_it_tests():
+    tree = ast.parse(Path("scripts/build_e7_change.py").read_text("utf-8"))
+    used = {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    assert {m for m in used if m.startswith("dupla")} == {"dupla_entrada.evals.golden"}
+
+
+def test_the_change_test_does_not_repeat_the_dev_questions():
+    for case in read("e7_change_test.jsonl"):
+        assert case["direction"] in ("up", "down")
+        assert case["group"] != "net_income 2025" or case["case_id"].startswith(
+            "15253-"
+        )
 
 
 def read(name: str) -> list[dict]:
