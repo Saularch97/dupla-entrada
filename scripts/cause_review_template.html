@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cause review</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f7f5; --card:#fff; --text:#1d1f21; --muted:#62676d; --line:#d9dadb; --accent:#1f5fa8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17191b; --card:#212427; --text:#e8e9ea; --muted:#a2a8ae; --line:#3a3f44; --accent:#7fb2ec; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:1; background:var(--card); border-bottom:1px solid var(--line); padding:.6rem 1rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  header strong { margin-right:auto; }
+  main { max-width:1200px; margin:0 auto; padding:1rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:1rem; margin:0 0 1.25rem; scroll-margin-top:4.5rem; }
+  section.done { border-left:5px solid var(--accent); }
+  h2 { font-size:1.1rem; margin:0 0 .75rem; }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.25rem; }
+  @media (max-width:800px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  .code { color:var(--muted); font-size:.9rem; }
+  details { border-top:1px solid var(--line); padding:.5rem 0; }
+  summary { cursor:pointer; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.85rem/1.5 ui-monospace, monospace; max-height:24rem; overflow:auto; margin:.5rem 0; }
+  a { color:var(--accent); }
+  fieldset { border:0; padding:0; margin:1rem 0 .5rem; display:flex; gap:.5rem 1.25rem; flex-wrap:wrap; }
+  legend { font-weight:600; padding:0; margin-bottom:.25rem; }
+  label { display:inline-flex; gap:.4rem; align-items:center; min-height:2rem; }
+  select, input[type=text], button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.4rem .6rem; }
+  input[type=text] { width:100%; }
+  button { cursor:pointer; border-color:var(--accent); }
+  .row { display:grid; grid-template-columns:minmax(12rem,1fr) 2fr; gap:.75rem; }
+  @media (max-width:600px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><strong>Cause review</strong><span id="count" aria-live="polite"></span><button id="save">Download labels (CSV)</button></header>
+<main>
+<section>
+  <h2>How to mark</h2>
+  <p>Read the answer, then its passages. Mark the <b>cause</b> the model gives, not the numbers (code already checks those).</p>
+  <ul>
+    <li><b>Right:</b> a passage says this cause, for this company and this whole year.</li>
+    <li><b>Partly:</b> one cause is right and another is not, or it is only listed next to the change.</li>
+    <li><b>Wrong:</b> no passage says it, or it is about another company, a quarter or another year.</li>
+  </ul>
+  <p>Your marks are kept in this browser. When you finish, download the CSV.</p>
+</section>
+<div id="list"></div>
+<p class="code">Fonte: CVM, Portal Dados Abertos (ODbL).</p>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const items = JSON.parse(document.getElementById("data").textContent);
+const BUILD = "__BUILD__";
+const KEY = `cause-review-${BUILD}`;
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { marks = {}; }
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), text ? { textContent: text } : {}, props);
+const VERDICTS = [["right", "Right"], ["partly", "Partly"], ["wrong", "Wrong"], ["unsure", "Not sure"]];
+const PROBLEMS = ["", "no passage says it", "only listed next to the change", "another company", "a quarter", "another year", "wrong direction", "other"];
+
+function store(id, field, value) {
+  marks[id] = { ...marks[id], [field]: value };
+  try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch { /* private window: download still works */ }
+  refresh();
+}
+function refresh() {
+  const done = items.filter((i) => marks[i.id]?.verdict).length;
+  document.getElementById("count").textContent = `${done} of ${items.length} marked`;
+  items.forEach((i) => document.getElementById(i.id).classList.toggle("done", Boolean(marks[i.id]?.verdict)));
+}
+for (const item of items) {
+  const card = el("section", "", { id: item.id });
+  card.append(el("h2", `${item.id.slice(1)}. ${item.question}`));
+  const cols = el("div", "", { className: "cols" });
+  const left = el("div"), right = el("div");
+  left.lang = right.lang = "pt-BR";
+  left.append(el("p", item.cause));
+  if (item.by_code) left.append(el("p", `Written by code, do not mark: ${item.by_code}`, { className: "code" }));
+  for (const p of item.passages) {
+    const box = el("details", "", { open: p === item.passages[0] });
+    box.append(el("summary", `[${p.n}] ${p.label}`), el("pre", p.text));
+    if (/^https:\/\//.test(p.link || "")) box.append(el("a", "Open the document at CVM", { href: p.link, target: "_blank", rel: "noopener" }));
+    right.append(box);
+  }
+  cols.append(left, right);
+  const choice = el("fieldset");
+  choice.append(el("legend", "Is the cause right?"));
+  for (const [value, name] of VERDICTS) {
+    const label = el("label"), radio = el("input", "", { type: "radio", name: item.id, value, checked: marks[item.id]?.verdict === value });
+    radio.addEventListener("change", () => store(item.id, "verdict", value));
+    label.append(radio, name);
+    choice.append(label);
+  }
+  const row = el("div", "", { className: "row" });
+  const problem = el("select", "", { ariaLabel: "Problem" });
+  PROBLEMS.forEach((p) => problem.append(el("option", p || "Problem, if any", { value: p })));
+  problem.value = marks[item.id]?.problem || "";
+  problem.addEventListener("change", () => store(item.id, "problem", problem.value));
+  const note = el("input", "", { type: "text", placeholder: "Note (optional)", ariaLabel: "Note", value: marks[item.id]?.note || "" });
+  note.addEventListener("input", () => store(item.id, "note", note.value));
+  row.append(problem, note);
+  card.append(cols, choice, row);
+  document.getElementById("list").append(card);
+}
+document.getElementById("save").addEventListener("click", () => {
+  const cell = (v) => `"${String(v || "").replaceAll('"', '""')}"`;
+  const lines = items.map((i) => [BUILD, i.id, i.question, marks[i.id]?.verdict, marks[i.id]?.problem, marks[i.id]?.note].map(cell).join(","));
+  const blob = new Blob(["\ufeff" + ["build,id,question,verdict,problem,note", ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = el("a", "", { href: URL.createObjectURL(blob), download: "cause_labels.csv" });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+refresh();
+</script>
+</body>
+</html>
