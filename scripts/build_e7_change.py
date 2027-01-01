@@ -1,6 +1,7 @@
 """Frozen test for "why did it change" questions: the true direction from the raw CVM CSVs.
 
-    uv run python scripts/build_e7_change.py     # refuses to overwrite a frozen file
+    uv run python scripts/build_e7_change.py e7_change_test      # refuses to overwrite a frozen file
+    uv run python scripts/build_e7_change.py e7_change_test_2
 
 The dev questions (`eval_mixed.py`) ask about net income in 2025. These ask what was never used to tune
 the prompt or the evidence filter: revenue in 2025 and net income in 2024, plus net income in 2025 for
@@ -12,6 +13,7 @@ the covered companies left out of dev. The split is by question, not by company:
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 from dupla_entrada.evals.golden import (
@@ -23,9 +25,16 @@ from dupla_entrada.evals.golden import (
     read_statement,
 )
 
-OUT = Path("golden/e7_change_test.jsonl")
-DIGEST = Path("golden/e7_change_test.sha256")
-NOUN = {"net_income": "o lucro líquido", "revenue": "a receita"}
+SETS = {
+    "e7_change_test": ((2025, "revenue"), (2024, "net_income"), (2025, "net_income")),
+    # the first set was used for decisions 68 and 69
+    "e7_change_test_2": ((2024, "revenue"), (2025, "gross_debt")),
+}
+NOUN = {
+    "net_income": "o lucro líquido",
+    "revenue": "a receita",
+    "gross_debt": "a dívida bruta",
+}
 TEMPLATES = (
     "Por que {noun} da {c} mudou em {y}?",
     "O que explica a variação d{noun} da {c} em {y}?",
@@ -57,7 +66,7 @@ def directions(year: int, metric: str) -> dict[int, str]:
             or statement != STATEMENT_OF[metric][0]
             or not ref.startswith(str(year))
             or doc in bad_now | bad_before
-            or (metric == "revenue" and cvm in banks)
+            or (metric in ("revenue", "gross_debt") and cvm in banks)
         ):
             continue
         new = expected_value(metric, accounts, cvm in banks)
@@ -67,11 +76,10 @@ def directions(year: int, metric: str) -> dict[int, str]:
     return found
 
 
-def main() -> None:
-    if DIGEST.exists():
-        raise SystemExit(
-            "e7_change_test is frozen; delete the .sha256 on purpose to rebuild"
-        )
+def main(name: str, folder: Path = Path("golden")) -> None:
+    out, digest = folder / f"{name}.jsonl", folder / f"{name}.sha256"
+    if digest.exists():
+        raise SystemExit(f"{name} is frozen; delete the .sha256 on purpose to rebuild")
     with Path("seeds/mvp_universe.csv").open(encoding="utf-8") as file:
         names = {int(r["cvm_code"]): r["name"] for r in csv.DictReader(file)}
     dev = {
@@ -83,9 +91,9 @@ def main() -> None:
     for year in (2024, 2025):
         path = Path(f"data/downloads/dfp_cia_aberta_{year}.zip")
         check_fiscal_years(path, year, set(names))
-    for year, metric in ((2025, "revenue"), (2024, "net_income"), (2025, "net_income")):
+    for year, metric in SETS[name]:
         truth = directions(year, metric)
-        for code, name in names.items():
+        for code, company in names.items():
             if (
                 code not in truth
                 or (year, metric) == (2025, "net_income")
@@ -98,18 +106,18 @@ def main() -> None:
                     "case_id": f"{code}-{year}-{metric}",
                     "group": f"{metric} {year}",
                     "metric": metric,
-                    "question": template.format(noun=NOUN[metric], c=name, y=year),
+                    "question": template.format(noun=NOUN[metric], c=company, y=year),
                     "direction": truth[code],
                 }
             )
-    OUT.write_text(
+    out.write_text(
         "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases), "utf-8"
     )
-    DIGEST.write_text(
-        f"{hashlib.sha256(OUT.read_bytes()).hexdigest()}  {OUT.name}\n", "utf-8"
+    digest.write_text(
+        f"{hashlib.sha256(out.read_bytes()).hexdigest()}  {out.name}\n", "utf-8"
     )
     print(len(cases), "cases")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])

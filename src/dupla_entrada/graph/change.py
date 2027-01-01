@@ -72,11 +72,23 @@ _PAGE_MARK = 80
 # Less than this left of a passage is a heading, not evidence. On the same passages 1 to 150 keep the
 # same 31; 9 were only about a quarter and are left empty.
 _MIN_TEXT = 100
-_RESULTS_CATEGORY = "Dados Econômico-Financeiros"
+_AMOUNT = r"[^.;%]{0,60}?(?<![A-Z])R\$\s?\(?-?(\d[\d.]*(?:,\d+)?)\)?\s*(mil milh[õo]es|mil|milh\w+|mi|bilh\w+|bi)\b"
+_STATED = {
+    "net_income": re.compile(r"(?:lucro|preju[ií]zo|resultado) l[ií]quid\w*" + _AMOUNT, re.IGNORECASE),
+    "revenue": re.compile(r"receita(?: operacional)?(?: l[ií]quida| total)" + _AMOUNT, re.IGNORECASE),
+}  # fmt: skip
+# an adjusted or recurring profit differs from ours by less than this; a small subsidiary by more
+_SAME_COMPANY = 10
+RESULTS_CATEGORY = "Dados Econômico-Financeiros"
 
 
 def asks_change(question: str) -> bool:
     return bool(_WHY.search(question) and _CHANGE.search(question))
+
+
+def asks_about_the_year(question: str) -> bool:
+    """A change of a whole year: a question that names a quarter wants the quarter's passages."""
+    return asks_change(question) and not _QUARTER.search(question)
 
 
 def _target(item: PlanItem) -> tuple[int, str]:
@@ -192,7 +204,7 @@ def year_evidence(
     the day it ends. With any other delivery date, or none, it is withheld: an answer without a
     cause is better than a quarter given as the cause. Other documents (a fact disclosed in May) stay, unless they
     report a quarter. The passages keep their numbers."""
-    if not asks_change(question) or _QUARTER.search(question):
+    if not asks_about_the_year(question):
         return evidence
     year_ends = {
         date.fromisoformat(o["result"]["fiscal_year_end"][:10])
@@ -201,11 +213,51 @@ def year_evidence(
     }
     if not year_ends:
         return evidence
+    facts = [o["result"] for o in outcomes if o.get("result")]
+    return [
+        e
+        for e in usable_for_year(evidence, year_ends)
+        if not about_another_company(
+            e["text"],
+            [f for f in facts if e.get("cvm_code") in (None, f["cvm_code"])],
+        )
+    ]
+
+
+def about_another_company(text: str, facts: list[dict]) -> bool:
+    """True when the text states the metric in reais and every value is 10 times away from ours.
+
+    Copel's filing gives the profit of its trading subsidiary (R$ 55 million; the group made R$ 2.7
+    billion), and its name can be in a sentence about the quarter, which is removed. A subsidiary
+    closer in size is not detected. `facts` are the values of the company that filed the passage.
+    Only the total revenue is compared: the financial revenue or a segment's is a small part of it."""
+    for metric, pattern in _STATED.items():
+        ours = [abs(Decimal(f["value"])) for f in facts if f["metric"] == metric]
+        ours = [value for value in ours if value]
+        stated = [_reais(number, unit) for number, unit in pattern.findall(text)]
+        if ours and stated and not any(
+            o / _SAME_COMPANY <= s <= o * _SAME_COMPANY for o in ours for s in stated
+        ):  # fmt: skip
+            return True
+    return False
+
+
+def _reais(number: str, unit: str) -> Decimal:
+    unit = unit.lower()
+    if unit == "mil":
+        scale = 10**3
+    elif unit.startswith(("mil mi", "bi")):  # "mil milhões" is a billion
+        scale = 10**9
+    else:
+        scale = 10**6
+    return Decimal(number.rstrip(".").replace(".", "").replace(",", ".")) * scale
+
+
+def usable_for_year(evidence: list[dict], year_ends: set[date]) -> list[dict]:
+    """The passages (dicts with text, category, ref_date, delivered_at) that can explain those years."""
 
     def reports_results(e: dict) -> bool:
-        return e.get("category") == _RESULTS_CATEGORY or bool(
-            _QUARTER.search(e["text"])
-        )
+        return e.get("category") == RESULTS_CATEGORY or bool(_QUARTER.search(e["text"]))
 
     def covers_the_year(e: dict) -> bool:
         if not e.get("ref_date"):

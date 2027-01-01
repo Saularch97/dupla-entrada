@@ -5,41 +5,41 @@
 | paused to ask which company (resumed with the first option) | 1/30 |
 | status answered | 30/30 |
 | cites a verified number | 30/30 |
-| cites a document | 28/30 |
+| cites a document | 30/30 |
 | no unsupported cause (judge) | 30/30 |
-| **all three** | **28/30** |
+| **all three** | **30/30** |
 
 ## Direction of the change (net income 2025 vs 2024)
 
 | questions | right | said the opposite | a quarter given as the cause of the year |
 |---|---|---|---|
-| why it changed, the companies above | 10/10 | 0 | 0 |
-| why it changed, other companies | 18/18 | 0 | 1 |
+| why it changed, the companies above | 10/10 | 0 | 1 |
+| why it changed, other companies | 18/18 | 0 | 0 |
 | the question assumes the wrong direction | 10/10 | 0 | 0 |
 
 ## Cases that failed a check
 
-### Por que o lucro líquido da Vale mudou em 2025?
-status answered, intent mixed, number True, doc False, cause True; judge: 
-
-O lucro líquido da Vale caiu de R$ 30,43 bilhões no exercício encerrado em 31/12/2024 para R$ 11,81 bilhões no exercício encerrado em 31/12/2025. Os documentos consultados não explicam a mudança do lucro líquido entre esses anos.
-
-Fonte: CVM
-
-### Por que o lucro líquido da Ambev mudou em 2025?
-status answered, intent mixed, number True, doc False, cause True; judge: 
-
-O lucro líquido da Ambev aumentou de R$ 14,85 bilhões em 2024 para R$ 15,99 bilhões em 2025 no escopo consolidado. Os documentos consultados não explicam a mudança do lucro líquido entre esses anos.
-
-Fonte: CVM
-
-### Por que o lucro líquido da Bradesco mudou em 2025?
+### Por que o lucro líquido da Localiza mudou em 2025?
 direction: expected up, stated up, quarter as cause True
 
-O lucro líquido do Banco Bradesco aumentou de R$ 17,54 bilhões em 2024 para R$ 23,92 bilhões em 2025 no escopo consolidado. Segundo o banco, essa elevação ocorreu devido ao importante crescimento de receitas em todas as suas principais linhas, mantendo o custo de crédito sob controle e com novas safras de crédito de elevada qualidade e indicadores de inadimplência sob controle. O lucro líquido no 4º trimestre de 2025 foi de R$ 6,5 bilhões, contribuindo para um ROAE de 15,2% e um lucro anual de R$ 24,7 bilhões, com crescimento de 26,1% em relação a 2024. Essas informações foram afirmadas pelo Banco Bradesco em seus dados econômico-financeiros de 31/12/2025 [1][2].
+O lucro líquido da Localiza aumentou de R$ 1,81 bilhões em 2024 para R$ 1,87 bilhões em 2025 no escopo consolidado. Esse aumento ocorreu apesar do impacto negativo do IPI Verde no montante de R$ 929 milhões (R$ 613 milhões após impostos) e da baixa do prejuízo fiscal da Locamerica no valor de R$ 937 milhões (não caixa). A receita líquida consolidada cresceu 12,1% em 2025, alcançando R$ 41,8 bilhões, e o EBITDA expandiu 15,4%, chegando a R$ 13,8 bilhões, refletindo recomposição de tarifas, ganhos de produtividade e gestão eficiente de custos. O EBIT consolidado subiu para R$ 7,8 bilhões em 2025, um avanço de 17,8% em relação a 2024. A gestão eficiente de receita e custos contribuiu para a ampliação da geração de caixa no negócio de aluguel, mesmo com a antecipação do pagamento de montadoras em cerca de R$ 2,2 bilhões no 4T25. Portanto, o lucro líquido aumentou devido à melhora operacional e financeira da companhia, compensando os efeitos fiscais mencionados [1][2][3][4][5].
 
 Fonte: CVM
 
+
+## Reading (written by Claude, 2027-01-01): annual results searched first (decision 69)
+
+| 38 dev questions, one run each | before | after |
+|---|---|---|
+| right direction | 37/38 (one blocked by the verifier) | 38/38 |
+| states a cause (sentences found by a regex) | 9 | 18 |
+| cites no document | 10 | 1 |
+
+- The tables above are this code: 30/30. These questions were used to develop the change, so 30/30 does not estimate new questions: see `reports/e7_change_test_2.md`.
+- The one "quarter as cause" (Localiza) cites a 4Q payment when it speaks of cash, and gives the year's own figures as the cause: read as a false alarm of the judge.
+- **An error found by reading, which no check caught:** Copel's fall was explained with the profit of its trading subsidiary (R$ 55.4 million; the group made R$ 2.69 billion). The name of the subsidiary was in a sentence about the quarter, which is removed. Passages whose stated profit is more than 10 times away from ours are now withheld.
+- Suzano still has no explanation: in its annual filing the text explains the quarter, and the year is only in tables.
+- Seen in Gerdau: the fall of the net income (69.2%) called a fall of the *adjusted* net income. The verifier checks the number, not its name.
 
 ## Reading (written by Claude, 2027-01-01): the 4th quarter inside annual filings (decision 68)
 

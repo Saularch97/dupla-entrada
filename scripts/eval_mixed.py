@@ -14,7 +14,7 @@ A second list checks ONLY the direction: other companies, and questions that ass
 `golden/golden_derived_dev.jsonl`, built from the raw CSVs without `metrics/`; an LLM reads which
 direction the answer states.
 These questions are dev (written by Claude, with the company list of the universe). The frozen test
-is `golden/e7_change_test.jsonl` (`scripts/build_e7_change.py`): other metric, other year, direction
+is `golden/e7_change_test_2.jsonl` (`scripts/build_e7_change.py`): other metric, other year, direction
 and quarter only. Never tune on it. Do not read its failed answers to change a prompt or a rule.
 Live: OpenAI/Anthropic + Voyage. Writes `reports/e7_mixed.md`. Source: CVM ("Fonte: CVM").
 """
@@ -210,31 +210,35 @@ def check_direction(agent, llm, kind: str, question: str, expected: str) -> dict
     }
 
 
-def frozen_cases() -> list[dict]:
-    path = Path("golden/e7_change_test.jsonl")
-    digest = Path("golden/e7_change_test.sha256").read_text("utf-8").split()[0]
+def frozen_cases(name: str) -> list[dict]:
+    path = Path(f"golden/{name}.jsonl")
+    digest = Path(f"golden/{name}.sha256").read_text("utf-8").split()[0]
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-        raise SystemExit("e7_change_test changed since it was frozen")
+        raise SystemExit(f"{name} changed since it was frozen")
     return [json.loads(line) for line in path.read_text("utf-8").splitlines()]
 
 
-def run_test(agent, llm, out: Path) -> None:
+def run_test(agent, llm, out: Path, name: str) -> None:
     """The frozen questions. Writes counts and case ids only: the answers stay out of the report, so
     that nobody tunes on them."""
-    nouns = {"net_income": "o lucro líquido", "revenue": "a receita"}
+    nouns = {
+        "net_income": "o lucro líquido",
+        "revenue": "a receita",
+        "gross_debt": "a dívida bruta",
+    }
 
     def one(case: dict) -> dict:
         values, _, _ = run_agent(agent, case["question"], case["case_id"])
         seen = read_change(llm, values["answer"], nouns[case["metric"]])
-        return {**case, **seen, "doc": bool(values.get("citations")), "status": values["status"]}  # fmt: skip
+        return {**case, **seen, "doc": bool(values.get("citations")), "unexplained": "não explica" in values["answer"], "status": values["status"]}  # fmt: skip
 
     with ThreadPoolExecutor(WORKERS) as pool:
-        rows = list(pool.map(one, frozen_cases()))
+        rows = list(pool.map(one, frozen_cases(name)))
     lines = [
         f"# Frozen test: why it changed ({len(rows)} questions), model `{llm.model}`",
         "",
-        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | answered |",
-        "|---|---|---|---|---|---|---|",
+        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | says it is not explained | answered |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for group in sorted({r["group"] for r in rows}):
         g = [r for r in rows if r["group"] == group]
@@ -243,6 +247,7 @@ def run_test(agent, llm, out: Path) -> None:
             sum(r["stated"] not in (r["direction"], "not_stated") for r in g),
             sum(r["quarter"] for r in g),
             sum(r["doc"] for r in g),
+            sum(r["unexplained"] for r in g),
             sum(r["status"] == "answered" for r in g),
         )
         lines.append(f"| {group} | {len(g)} | " + " | ".join(map(str, counts)) + " |")
@@ -268,11 +273,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--test-set", default="e7_change_test_2")
+    parser.add_argument(
+        "--test-out", type=Path, default=Path("reports/e7_change_test_2.md")
+    )
     parser.add_argument("--judge", action="store_true")
     args = parser.parse_args()
-    test_out = Path("reports/e7_change_test.md")
+    test_out = args.test_out
     if args.test and test_out.exists():
-        raise SystemExit(f"{test_out} exists: the frozen test runs once per decision")
+        raise SystemExit(
+            f"{test_out} exists: the frozen test runs once per decision, give --test-out"
+        )
     truth = true_directions()
     require_directions(truth, COMPANIES)
     key = lambda k: k.get_secret_value() if k else None
@@ -293,7 +304,7 @@ def main() -> None:
         InMemoryStore(),
     )
     if args.test:
-        return run_test(agent, llm, test_out)
+        return run_test(agent, llm, test_out, args.test_set)
     wrong = {"up": "caiu", "down": "subiu"}
     mixed = [
         (t.format(c=c), truth[c] if t == WHY else None)

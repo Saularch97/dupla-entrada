@@ -18,6 +18,7 @@ from dupla_entrada.graph.answer import (
 )
 from dupla_entrada.graph.change import (
     CHANGE_REMINDER,
+    about_another_company,
     add_comparison,
     asks_change,
     change_lines,
@@ -278,6 +279,55 @@ def test_the_answer_is_verified_against_the_original_passage():
     assert "No 4T25 caiu" not in llm.prompts[0]
     assert state["evidence"][0]["text"] == original
     assert verify_node({**state, **out, "numeric_results": []})["verdict"]["ok"]
+
+
+@pytest.mark.parametrize(
+    ("text", "another"),
+    [
+        ("O lucro líquido recorrente foi de R$ 55,4 milhões, 19% abaixo.", True),  # Copel COM
+        ("O lucro líquido foi de R$ 2,7 bilhões.", False),
+        ("O lucro líquido ajustado foi de R$ 3.382,9 milhões.", False),
+        ("O lucro líquido foi de R$ 55,4 milhões e o lucro líquido total de R$ 2,7 bilhões.", False),
+        ("O lucro líquido foi de US$ 55,4 milhões.", False),  # only reais are compared
+        ("O EBITDA foi de R$ 55,4 milhões.", False),
+        ("O lucro líquido foi de R$ 2,7 mil milhões.", False),  # a billion
+        ("O lucro líquido foi de R$ 2.687.939 mil.", False),
+        ("O lucro líquido subiu 19%.", False),
+    ],
+)  # fmt: skip
+def test_a_profit_ten_times_away_belongs_to_another_company(text, another):
+    facts = [{"metric": "net_income", "value": "-2687939000"}]
+    assert about_another_company(text, facts) is another
+    assert not about_another_company(text, [])
+
+
+@pytest.mark.parametrize(
+    ("text", "another"),
+    [
+        ("A receita financeira foi de R$ 30 milhões no ano.", False),
+        ("A receita do segmento de serviços foi de R$ 30 milhões no ano.", False),
+        ("A receita líquida foi de R$ 30 milhões no ano.", True),
+        ("A receita operacional líquida foi de R$ 9 bilhões no ano.", False),
+    ],
+)
+def test_a_small_part_of_the_revenue_is_not_another_company(text, another):
+    facts = [{"metric": "revenue", "value": "9000000000"}]
+    assert about_another_company(text, facts) is another
+
+
+def test_a_passage_is_compared_with_the_company_that_filed_it():
+    text = "No ano, o lucro líquido foi de R$ 55,4 milhões, com menor despesa operacional e menos tributos."
+    big, small = NOW["result"], NOW["result"] | {"cvm_code": 99, "value": "55400000"}
+    evidence = [
+        passage(1, "2025-12-31", text=text) | {"cvm_code": big["cvm_code"]},
+        passage(2, "2025-12-31", text=text) | {"cvm_code": 99},
+    ]
+    assert kept(evidence, (NOW, NOW | {"result": small})) == [2]
+
+
+def test_the_profit_of_a_subsidiary_is_not_sent_to_the_model():
+    small = passage(1, "2025-12-31", text="No ano, o lucro líquido foi de R$ 55,4 milhões, com menor despesa operacional e menos tributos.")  # fmt: skip
+    assert kept([small, passage(2, "2025-12-31")]) == [2]
 
 
 def test_the_quarter_judge_must_quote_a_quarter():
