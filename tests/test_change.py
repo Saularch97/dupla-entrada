@@ -23,6 +23,7 @@ from dupla_entrada.graph.change import (
     direction,
     next_quarter_end,
     visible,
+    without_quarters,
     year_evidence,
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
@@ -210,6 +211,49 @@ def test_the_year_before_alone_does_not_answer_for_a_missing_year():
     }  # fmt: skip
     _, status, reason = deterministic_failure(state)
     assert (status, reason) == ("refused", "no_data")
+
+
+@pytest.mark.parametrize(
+    ("text", "left"),
+    [
+        ("No 4T25, o lucro subiu. Esse resultado reflete o câmbio.", ""),
+        ("No quarto trimestre de 2025 o lucro subiu.", ""),
+        ("O lucro foi maior que no mesmo período de 2024 e no 4T24.", ""),
+        ("Em 31 de dezembro de 2025, após o 4T25, a dívida caiu.", ""),
+        ("Em 2025, o lucro subiu. Isso reflete o câmbio.", "Em 2025, o lucro subiu.\nIsso reflete o câmbio."),
+        ("O lucro caiu no trimestre e no ano.", "O lucro caiu no trimestre e no ano."),
+        ("R$ milhões 4T25 4T24 2025 2024", "R$ milhões 4T25 4T24 2025 2024"),
+        ("No 4T25 o lucro subiu. No ano, o lucro caiu.", "No ano, o lucro caiu."),
+        ("Em 2025 o lucro subiu.\n\nResultados 4T25 | 9\n\nA receita ajudou.", "Em 2025 o lucro subiu.\nA receita ajudou."),
+        ("A companhia vendeu uma fábrica.", "A companhia vendeu uma fábrica."),
+    ],
+)  # fmt: skip
+def test_sentences_about_a_quarter_are_removed(text, left):
+    assert without_quarters(text) == left
+
+
+def test_a_stray_year_does_not_turn_a_quarter_into_the_year():
+    """Copel: the PDF has two columns and "2025." of the other column fell inside the sentence."""
+    text = (
+        "A Copel registrou lucro de R$ 1.066,6 milhões no 4T25. Este resultado foi "
+        "compensado pelo menor 2025. Resultado financeiro (-R$ 130,6 milhões)."
+    )
+    assert without_quarters(text) == ""
+
+
+def test_annual_results_reach_the_model_without_the_fourth_quarter():
+    year = "Em 2025, o lucro cresceu com a valorização do real e com a redução das despesas operacionais da companhia."
+    both = passage(1, "2025-12-31", text=f"{year} No 4T25, o EBIT subiu 18%.")
+    only_quarter = passage(2, "2025-12-31", text="No 4T25, o EBIT subiu 18%.")
+    (kept_passage,) = year_evidence([both, only_quarter], [NOW, BEFORE], WHY)
+    assert (kept_passage["n"], kept_passage["text"]) == (1, year)
+    assert "4T25" in both["text"]  # the state is not changed
+
+
+def test_the_quarter_judge_must_quote_a_quarter():
+    names = runpy.run_path("scripts/eval_mixed.py")["names_a_quarter"]
+    assert names("o EBIT subiu 18% no 4T25") and names("no quarto trimestre")
+    assert not names("maiores despesas financeiras no ano") and not names("")
 
 
 def test_a_new_eval_run_keeps_the_hand_written_reading():
