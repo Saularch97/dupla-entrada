@@ -19,8 +19,8 @@ from dupla_entrada.evals.golden import (
     expected_value,
     load_lines,
 )
-from dupla_entrada.tools.core import calculate
-from dupla_entrada.tools.schemas import MetricName
+from dupla_entrada.metrics.model import MetricError
+from dupla_entrada.metrics.service import calculate
 
 NAMES = {
     "operating_result": "Resultado Antes do Resultado Financeiro e dos Tributos",
@@ -31,6 +31,18 @@ NAMES = {
 ZIP = "data/downloads/dfp_cia_aberta_{}.zip"
 
 
+def selectors_found(conn, cvm: int, ref: str, scope: str, period: str) -> int:
+    """How many parts the app finds in a statement without the four names: below 4, no sentence."""
+    found = 0
+    for metric in NAMES:
+        try:
+            calculate(conn, cvm, metric, date.fromisoformat(ref), scope, period=period)
+            found += 1
+        except MetricError:
+            pass
+    return found
+
+
 def main() -> None:
     banks = bank_codes(REGISTRY)
     counts: Counter[str] = Counter()
@@ -38,7 +50,7 @@ def main() -> None:
         for year in (2024, 2025):
             for order, period in (("ÚLTIMO", "latest"), ("PENÚLTIMO", "previous")):
                 if (year, period) == (2024, "latest"):
-                    continue  # D-06: the DFP of 2025 carries the newest values of 2024
+                    continue  # D-06: these are read from the DFP of 2025 ("previous")
                 lines, conflicts = load_lines(Path(ZIP.format(year)), order, year)
                 for doc, accounts in lines.items():
                     cvm, ref, scope, statement = doc
@@ -51,13 +63,17 @@ def main() -> None:
                     }
                     if not set(NAMES.values()) <= set(level2):
                         counts["another account plan, skipped"] += 1
+                        got = selectors_found(conn, cvm, ref, scope, period)
+                        print(
+                            f"skipped: {cvm} {ref} {scope} {period}, parts found: {got}/4"
+                        )
                         continue
                     total = 0
                     for metric, name in NAMES.items():
                         total += level2[name]
                         try:
-                            got = calculate(conn, cvm, MetricName(metric).value, date.fromisoformat(ref), scope, period=period).value  # fmt: skip
-                        except Exception as error:  # noqa: BLE001
+                            got = calculate(conn, cvm, metric, date.fromisoformat(ref), scope, period=period).value  # fmt: skip
+                        except MetricError as error:
                             got = type(error).__name__
                         ok = got == level2[name]
                         counts["value ok" if ok else "VALUE WRONG"] += 1

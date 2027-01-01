@@ -104,6 +104,40 @@ def test_nothing_is_said_when_the_parts_cannot_be_trusted():
         assert parts_shown(outcomes, WHY) == []
 
 
+def test_two_values_for_one_line_are_refused():
+    twice = [*SUZANO, outcome("1", 2025, "financial_result", scope="individual")]
+    assert profit_sentences(twice, WHY) == ""
+
+
+def test_a_part_the_user_asked_for_is_not_planned_twice():
+    asked = [item(year=2025), item(metric="financial_result", year=2025)]
+    added = keys(add_profit_parts(asked, WHY))
+    assert ("financial_result", 2025) not in added and len(added) == 7
+
+
+@pytest.mark.parametrize(("tax", "named"), [(-50, True), (-49, False)])
+def test_the_line_against_is_named_from_exactly_half(tax, named):
+    text = profit_sentences(year_of(2024, 100, 0, 0) + year_of(2025, 200, 0, tax), WHY)
+    assert ("Na direção contrária" in text) is named
+
+
+def test_two_companies_are_named():
+    def other(o):
+        request = o["request"] | {"cvm_code": 2}
+        return o | {"request": request, "result": o["result"] | {"company_name": "VALE"}}  # fmt: skip
+
+    text = profit_sentences([*SUZANO, *map(other, SUZANO)], WHY)
+    assert "resultados da SUZANO," in text and "resultados da VALE," in text
+
+
+def test_leaving_the_sentence_out_is_logged_but_not_for_a_bank(caplog):
+    profit_sentences(SUZANO[:-1], WHY)
+    assert "profit parts left out" in caplog.text
+    caplog.clear()
+    profit_sentences([NOW, BEFORE], WHY)
+    assert caplog.text == ""
+
+
 def test_code_adds_the_sentence_after_the_answer_and_the_verifier_checks_it():
     state = {"question": WHY, "intent": "numeric", "numeric_results": SUZANO}
     answer = Answer(answer="Os documentos não explicam.", citations=[], conclusive=True)

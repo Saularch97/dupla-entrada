@@ -10,6 +10,7 @@ the documents do not explain the year. The statement still says WHERE the year c
 why, and the sentence says so. Banks have another account plan: nothing is added for them.
 """
 
+import logging
 from decimal import Decimal
 
 from dupla_entrada.formatting import format_value
@@ -23,6 +24,8 @@ PARTS = {
     "discontinued_operations": "o resultado de operações descontinuadas",
 }
 TOTAL = "net_income"
+
+logger = logging.getLogger(__name__)
 
 
 def _year_asked(years: set[int]) -> int | None:
@@ -47,27 +50,32 @@ def _years_asked(items: list[PlanItem]) -> dict[int, int]:
 def add_profit_parts(items: list[PlanItem], question: str) -> list[PlanItem]:
     if not asks_about_the_year(question):
         return []
+    planned = {(i["cvm_code"], i["metric"], i["fiscal_year"]) for i in items}
     return [
         {"cvm_code": code, "metric": part, "fiscal_year": year, "auto": True}
         for code, last in _years_asked(items).items()
         for year in (last, last - 1)
         for part in PARTS
+        if (code, part, year) not in planned
     ]
 
 
 def _statement(
     outcomes: list[MetricOutcome], code: int, year: int
 ) -> dict[str, dict] | None:
-    """The total and its parts, or None unless all are there, in one scope, and add up exactly."""
-    found = {
-        o["request"]["metric"]: o["result"]
-        for o in outcomes
-        if o.get("request")
-        and o.get("result")
-        and o["request"]["cvm_code"] == code
-        and o["request"]["fiscal_year"] == year
-        and o["request"]["metric"] in (TOTAL, *PARTS)
-    }
+    """The total and its parts, or None unless each is there once, in one scope, and they add up exactly."""
+    found: dict[str, dict] = {}
+    for o in outcomes:
+        request, result = o.get("request"), o.get("result")
+        if not request or not result:
+            continue
+        name = request["metric"]
+        if (request["cvm_code"], request["fiscal_year"]) != (code, year):
+            continue
+        if name in found:
+            return None  # two values for one line: refuse to pick
+        if name in (TOTAL, *PARTS):
+            found[name] = result
     if len(found) != len(PARTS) + 1 or len({r["scope"] for r in found.values()}) != 1:
         return None
     total = sum((Decimal(found[p]["value"]) for p in PARTS), Decimal(0))
@@ -112,8 +120,21 @@ def _change(part: str, before: dict, after: dict) -> str:
     return f"{PARTS[part]}, de {old} para {new}"
 
 
+def _parts_were_requested(outcomes: list[MetricOutcome]) -> bool:
+    """False for banks: their plan never has the parts."""
+    return any(
+        o["request"]["metric"] in PARTS and o["request"].get("auto")
+        for o in outcomes
+        if o.get("request")
+    )
+
+
 def profit_sentences(outcomes: list[MetricOutcome], question: str) -> str:
     companies = _main_parts(outcomes, question)
+    if not companies and _parts_were_requested(outcomes):
+        logger.warning(
+            "profit parts left out: a line is missing, they do not add up, or no change"
+        )
     lines = []
     for main, *against in companies:
         of = f" da {main[2]['company_name']}" if len(companies) > 1 else ""

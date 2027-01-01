@@ -20,6 +20,12 @@
 ## Cases that failed a check
 
 
+## Reading (written by Claude, 2027-01-01): where the profit changed (decision 70)
+
+- The tables above are one run of `gpt-4.1-mini` on the code of decision 70 (PR #18). Code now adds a sentence from the income statement; it is in 33 of 38 direction answers (the other 5 are banks).
+- "A quarter given as the cause" went from 1 to 0 (Localiza). This is **not** an effect of the new sentence: the flag was read as a false alarm of the judge before, and the model's text varies between runs.
+- Localiza set the second sentence ("na direção contrária"): its operating result rose R$ 2.0 billion and its profit R$ 0.06 billion, so one line alone misled.
+
 ## Reading (written by Claude, 2027-01-01): annual results searched first (decision 69)
 
 | 38 dev questions, one run each | before | after |
