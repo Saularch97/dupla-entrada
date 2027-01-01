@@ -142,11 +142,27 @@ _DEFINITIONS: list[MetricDef] = [
     MetricDef("revenue", "non_financial", "DRE", by_code("3.01", r"venda de bens"), "DRE 3.01 'Receita de Venda de Bens e/ou Serviços'"),
     MetricDef("financial_intermediation_income", "bank", "DRE", by_code("3.01", r"intermedia"), "DRE 3.01 'Receitas de Intermediação Financeira'", notes="Not comparable with revenue (F9)"),
     MetricDef("gross_profit", "non_financial", "DRE", by_code("3.03", r"^resultado bruto$"), "DRE 3.03 'Resultado Bruto'"),
-    # net_income = these four, exactly (measured on every filing: decision 70)
+    # net_income = these four, exactly (measured on every filing: decision 70; banks: 71)
+    MetricDef("intermediation_result", "bank", "DRE", dre_level2_named(r"^resultado bruto (?:de )?intermedia"), "level-2 DRE account 'Resultado Bruto de Intermediação Financeira'"),
+    MetricDef("other_operating_result", "bank", "DRE", dre_level2_named(r"^outras despesas.*operacionais$"), "level-2 DRE account 'Outras Despesas e Receitas Operacionais'", notes="Some banks report credit losses here, others in the intermediation result"),
     MetricDef("operating_result", "non_financial", "DRE", dre_level2_named(r"^resultado antes do resultado financeiro"), "level-2 DRE account 'Resultado Antes do Resultado Financeiro e dos Tributos'", notes="Code varies: 3.05, 3.07"),
     MetricDef("financial_result", "non_financial", "DRE", dre_level2_named(r"^resultado financeiro$"), "level-2 DRE account 'Resultado Financeiro'", notes="Code varies: 3.06, 3.08"),
-    MetricDef("income_tax", "non_financial", "DRE", dre_level2_named(r"^imposto de renda e contribui"), "level-2 DRE account 'Imposto de Renda e Contribuição Social sobre o Lucro'", notes="Negative when it is an expense"),
-    MetricDef("discontinued_operations", "non_financial", "DRE", dre_level2_named(r"^resultado l.quido de opera..es descontinuadas$"), "level-2 DRE account 'Resultado Líquido de Operações Descontinuadas'"),
+    *_both("income_tax", "DRE", dre_level2_named(r"^imposto de renda e contribui"), "level-2 DRE account 'Imposto de Renda e Contribuição Social sobre o Lucro'", notes="Negative when it is an expense"),
+    *_both("discontinued_operations", "DRE", dre_level2_named(r"^resultado l.quido d(?:e|as) opera..es descontinuadas$"), "level-2 DRE account 'Resultado Líquido de (das) Operações Descontinuadas'"),
+    # three ways to split gross_debt (decision 71); each is the sum of the current and non-current lines
+    *(
+        MetricDef(name, "non_financial", "BPP", sum_of(by_code(f"2.01.04{code}", pattern), by_code(f"2.02.01{code}", pattern)),
+                  f"BPP 2.01.04{code} + 2.02.01{code}", combine="sum", notes="Part of gross_debt")
+        for name, code, pattern in (
+            ("debt_local_currency", ".01.01", r"moeda nacional"),
+            ("debt_foreign_currency", ".01.02", r"moeda estrangeira"),
+            ("debt_loans", ".01", r"empr.stimos"),
+            ("debt_debentures", ".02", r"deb.ntures"),
+            ("debt_leases", ".03", r"arrendamento"),
+        )
+    ),
+    MetricDef("debt_current", "non_financial", "BPP", by_code("2.01.04", r"empr.stimos"), "BPP 2.01.04 'Empréstimos e Financiamentos'", notes="Part of gross_debt"),
+    MetricDef("debt_non_current", "non_financial", "BPP", by_code("2.02.01", r"empr.stimos"), "BPP 2.02.01 'Empréstimos e Financiamentos'", notes="Part of gross_debt"),
     *_both("total_assets", "BPA", by_code("1", r"ativo total"), "BPA 1 'Ativo Total'"),
     *_both("total_liabilities", "BPP", by_code("2", r"passivo total"), "BPP 2 'Passivo Total' (includes equity: it equals total assets)"),
     *_both("equity", "BPP", equity_selector, "level-2 BPP account named 'Patrimônio Líquido'", notes="Code varies: 2.03, 2.05, 2.07, 2.08"),
@@ -187,6 +203,4 @@ SUGGESTIONS: dict[tuple[str, str], str | None] = {
     ("gross_debt", "bank"): None,
     ("operating_result", "bank"): None,
     ("financial_result", "bank"): None,
-    ("income_tax", "bank"): None,
-    ("discontinued_operations", "bank"): None,
 }

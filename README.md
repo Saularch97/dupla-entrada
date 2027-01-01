@@ -110,7 +110,7 @@ Fonte: CVM (dados de 20/12/2026)
 ## Features
 
 ### Answering
-- **Financial metrics** from the DFP statements: net income, revenue, financial intermediation income, gross profit, operating and financial results, income tax, discontinued operations, total assets and liabilities, equity, cash, gross debt, EPS, net margin, ROE and year-over-year growth. Money is `Decimal`, never `float`. ([`metrics/`](src/dupla_entrada/metrics))
+- **Financial metrics** from the DFP statements: net income, revenue, financial intermediation income, gross profit, operating and financial results, income tax, discontinued operations, the two main lines of a bank's profit, debt by currency, type and term, total assets and liabilities, equity, cash, gross debt, EPS, net margin, ROE and year-over-year growth. Money is `Decimal`, never `float`. ([`metrics/`](src/dupla_entrada/metrics))
 - **Comparisons** between companies, with one query per company, metric and period running in parallel.
 - **Document questions** over material facts, notices and other filings, with numbered citations and the PDF link. ([`rag/`](src/dupla_entrada/rag))
 - **Auditor's opinion** class (unqualified, qualified, disclaimer, adverse), taken from CVM data rather than guessed from text.

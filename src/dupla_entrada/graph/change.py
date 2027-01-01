@@ -270,10 +270,18 @@ def usable_for_year(evidence: list[dict], year_ends: set[date]) -> list[dict]:
             for end in year_ends
         )
 
+    def too_late(e: dict) -> bool:
+        """After the next fiscal year ended it speaks of another year: a 2026 notice explained 2024."""
+        if not e.get("ref_date"):
+            return False
+        ref = date.fromisoformat(e["ref_date"][:10])
+        return all((ref.year - 1, ref.month, ref.day) > (end.year, end.month, end.day) for end in year_ends)  # fmt: skip
+
     usable = []
     for e in evidence:
         if not reports_results(e):
-            usable.append(e)
+            if not too_late(e):
+                usable.append(e)
         elif covers_the_year(e):
             text = without_quarters(e["text"])
             if text == e["text"] or len(text) >= _MIN_TEXT:

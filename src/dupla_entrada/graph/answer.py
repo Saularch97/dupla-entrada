@@ -21,7 +21,7 @@ from dupla_entrada.graph.change import (
     visible,
     year_evidence,
 )
-from dupla_entrada.graph.profit_parts import PARTS, parts_shown, profit_sentences
+from dupla_entrada.graph.change_parts import PARTS, part_sentences, parts_shown
 from dupla_entrada.graph.state import MetricOutcome, State
 from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
 from dupla_entrada.tools.schemas import NumericResult
@@ -31,7 +31,11 @@ from dupla_entrada.verify.dates import unsupported_payment_dates
 LABELS = {
     "net_income": "lucro líquido", "revenue": "receita", "financial_intermediation_income": "receita de intermediação financeira",
     "gross_profit": "lucro bruto", "operating_result": "resultado operacional (antes do resultado financeiro e dos impostos)", "financial_result": "resultado financeiro",
-    "income_tax": "imposto de renda e contribuição social", "discontinued_operations": "resultado de operações descontinuadas", "total_assets": "ativo total", "total_liabilities": "passivo total", "equity": "patrimônio líquido",
+    "income_tax": "imposto de renda e contribuição social", "discontinued_operations": "resultado de operações descontinuadas",
+    "intermediation_result": "resultado bruto de intermediação financeira", "other_operating_result": "outras receitas e despesas operacionais",
+    "debt_local_currency": "empréstimos em moeda nacional", "debt_foreign_currency": "empréstimos em moeda estrangeira", "debt_loans": "empréstimos e financiamentos",
+    "debt_debentures": "debêntures", "debt_leases": "passivo de arrendamento", "debt_current": "dívida de curto prazo", "debt_non_current": "dívida de longo prazo",
+    "total_assets": "ativo total", "total_liabilities": "passivo total", "equity": "patrimônio líquido",
     "cash": "caixa e equivalentes", "gross_debt": "dívida bruta", "eps": "lucro por ação", "net_margin": "margem líquida",
     "roe": "retorno sobre o patrimônio (ROE, sobre o patrimônio final do período)", "yoy_growth": "crescimento anual",
 }  # fmt: skip
@@ -114,7 +118,7 @@ def unavailable_line(outcome: MetricOutcome) -> str:
 
 
 def without_parts(state: State) -> list[MetricOutcome]:
-    """What the model sees: the parts of the profit are written by code, after its answer."""
+    """What the model sees: the parts of a change are written by code, after its answer."""
     return [
         o
         for o in visible(state.get("numeric_results", []))
@@ -325,7 +329,7 @@ def synthesize_node(llm):
             }
             for n in sorted(set(answer.citations))
         ]
-        where = profit_sentences(state.get("numeric_results", []), state["question"])
+        where = part_sentences(state.get("numeric_results", []), state["question"])
         return {
             "draft": "\n\n".join(filter(None, (answer.answer.strip(), where))),
             "citations": cited,

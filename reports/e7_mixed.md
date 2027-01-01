@@ -3,11 +3,11 @@
 | check | passed |
 |---|---|
 | paused to ask which company (resumed with the first option) | 1/30 |
-| status answered | 30/30 |
-| cites a verified number | 30/30 |
-| cites a document | 30/30 |
-| no unsupported cause (judge) | 30/30 |
-| **all three** | **30/30** |
+| status answered | 29/30 |
+| cites a verified number | 29/30 |
+| cites a document | 29/30 |
+| no unsupported cause (judge) | 29/30 |
+| **all three** | **28/30** |
 
 ## Direction of the change (net income 2025 vs 2024)
 
@@ -19,6 +19,28 @@
 
 ## Cases that failed a check
 
+### Qual a receita da Suzano em 2025 e há algum fato relevante que ajude a entender o desempenho?
+status unverified, intent mixed, number False, doc False, cause True; judge: 
+
+Não consegui verificar os números desta resposta contra os dados da CVM, por isso não vou apresentá-los. Tente reformular a pergunta ou pedir uma métrica de cada vez.
+
+Fonte: CVM
+
+### Por que o lucro líquido da Magazine Luiza mudou em 2025?
+status answered, intent mixed, number True, doc True, cause False; judge: The response claims that the variation in net profit was mainly due to changes in financial results and operational results, but the passages do not explicitly explain the causes of these changes, only presenting financial figures without linking them to specific reasons.
+
+O lucro líquido da Magazine Luiza caiu de R$ 448,72 milhões em 2024 para R$ 204,60 milhões em 2025 no escopo consolidado. Os documentos consultados não explicam a variação do lucro líquido entre os anos, apenas apresentam o lucro líquido ajustado de R$ 158,9 milhões e o lucro líquido contábil de R$ 204,6 milhões em 2025, além de informações sobre EBITDA, geração de caixa e vendas, sem relacionar diretamente as causas da mudança do lucro líquido anual [1][2][3][5].
+
+Na demonstração de resultados, o que mais contribuiu para essa variação foi o resultado financeiro, de -R$ 1,48 bilhões (2024) para -R$ 2,04 bilhões (2025). Na direção contrária, pesou o resultado operacional (antes do resultado financeiro e dos impostos), de R$ 1,56 bilhões (2024) para R$ 1,92 bilhões (2025). Isso mostra onde o resultado mudou, não o motivo.
+
+Fonte: CVM
+
+
+## Reading (written by Claude, 2027-01-01): debt and banks (decision 71)
+
+- One run of `gpt-4.1-mini` on `63b7c52`: 28/30 (30/30 in the run before), direction 38/38.
+- Suzano, "qual a receita...": blocked by the verifier. It is not a question about a change, so the code of this decision does not run for it. Asked 10 times, it is blocked 4 times on `main` and 2 times here, always for "R$ 13.113,718 milhões".
+- Magazine Luiza: the judge objected to the sentence written by code ("financial figures without linking them to specific reasons"). The sentence says itself that it shows where, not why. The judge only reads passages, so it cannot confirm a figure from the statements.
 
 ## Reading (written by Claude, 2027-01-01): where the profit changed (decision 70)
 
