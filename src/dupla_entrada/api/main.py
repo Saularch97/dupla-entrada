@@ -2,11 +2,12 @@
 
     POST /ask     {question, thread_id?, user_id?}      -> SSE stream
     POST /resume  {thread_id, user_id?, choice}         -> SSE stream (answers an `interrupt`)
+    POST /feedback {thread_id, answer_id, rating, comment?} -> 204
     GET  /health
 
 Events: `start` (thread id), `step` (a node finished), `evidence` (passages found), `interrupt`
 (the user must choose), `token` (a piece of the final answer), `answer` (final text, status,
-citations, sources with provenance), `error`, `done`.
+citations, sources with provenance, and the `answer_id` that `/feedback` needs), `error`, `done`.
 
 **Tokens are streamed AFTER verification**, never while the model writes: a draft whose numbers fail
 the verifier must not reach the user, so the verified text is cut into word groups at the end.
@@ -23,14 +24,15 @@ from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from dupla_entrada.api.limits import DailyBudget, RateLimiter, client_key
+from dupla_entrada.feedback import Feedback, build_feedback
 from dupla_entrada.graph.agent import run_config
 from dupla_entrada.graph.memory import handle as handle_watchlist
 from dupla_entrada.graph.resilient import (
@@ -40,7 +42,7 @@ from dupla_entrada.graph.resilient import (
     LLMUnavailable,
     ResilientLLM,
 )
-from dupla_entrada.observability import record_scores
+from dupla_entrada.observability import record_scores, record_user_feedback
 
 TOKEN_WORDS = 4
 GENERIC_ERROR = "Não consegui processar a pergunta. Tente novamente em instantes."
@@ -56,6 +58,15 @@ class ResumeRequest(BaseModel):
     thread_id: str = Field(max_length=100, pattern=r"^[\w.:-]+$")
     user_id: str = Field(default="anonymous", max_length=100, pattern=r"^[\w.:@-]+$")
     choice: int = Field(description="cvm_code picked from the interrupt options")
+
+
+class FeedbackRequest(BaseModel):
+    """Only ids and the verdict: the question and answer are read from the server's own checkpoint."""
+
+    thread_id: str = Field(max_length=100, pattern=r"^[\w.:-]+$")
+    answer_id: str = Field(max_length=100, pattern=r"^[\w-]+$")
+    rating: Literal[-1, 1]
+    comment: str | None = Field(default=None, max_length=1000)
 
 
 class Health(BaseModel):
@@ -75,6 +86,9 @@ class Backend:
     )
     limiter: RateLimiter | None = None  # None: no limit (tests, local use)
     trust_proxy: bool = False
+    save_feedback: Callable[[Feedback], None] | None = None  # None: /feedback is off
+    feedback_limiter: RateLimiter | None = None  # apart: rating uses no question quota
+    release: str | None = None
 
 
 def sse(event: str, data: dict) -> str:
@@ -87,6 +101,34 @@ def word_groups(text: str, size: int = TOKEN_WORDS) -> Iterator[str]:
     words = re.findall(r"\S+\s*", text)
     for i in range(0, len(words), size):
         yield "".join(words[i : i + size])
+
+
+def trace_id_of(config: dict) -> str | None:
+    """The Langfuse trace of this run, or None when tracing is off."""
+    for handler in config.get("callbacks", []):
+        if trace_id := getattr(handler, "last_trace_id", None):
+            return trace_id
+    return None
+
+
+# Which Langfuse trace produced each answer. Kept on the server: a trace id sent by the browser
+# would let anyone score another trace. The thread id goes in the key because Store namespace labels
+# cannot contain ".", which a thread id may.
+TRACES = ("answer_trace",)
+
+
+def remember_trace(backend: Backend, thread: str, answer_id: str, config: dict) -> None:
+    """Never raises: losing the link costs only the Langfuse score, not the answer."""
+    if trace_id := trace_id_of(config):
+        try:
+            backend.store.put(TRACES, f"{thread}/{answer_id}", {"trace_id": trace_id})
+        except Exception:
+            log.warning("could not store the trace id", exc_info=True)
+
+
+def trace_of(backend: Backend, thread: str, answer_id: str) -> str | None:
+    item = backend.store.get(TRACES, f"{thread}/{answer_id}")
+    return item.value["trace_id"] if item else None
 
 
 def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str]:
@@ -113,8 +155,11 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
                             ]
                         },
                     )
-        values = backend.agent.get_state(config).values
+        snapshot = backend.agent.get_state(config)
+        values = snapshot.values
         record_scores(config.get("callbacks", []), values)
+        answer_id = snapshot.config["configurable"]["checkpoint_id"]
+        remember_trace(backend, thread, answer_id, config)
         for piece in word_groups(values["answer"]):
             yield sse("token", {"text": piece})
         yield sse(
@@ -124,6 +169,7 @@ def stream_run(backend: Backend, graph_input: Any, config: dict) -> Iterator[str
                 "status": values["status"],
                 "citations": values.get("citations", []),
                 "sources": values.get("sources", []),
+                "answer_id": answer_id,
             },
         )
     except (
@@ -151,15 +197,17 @@ def log_request(event: str, **fields: Any) -> None:
     log.info(json.dumps({"event": event, **fields}, ensure_ascii=False, default=str))
 
 
-def rate_limited(backend: Backend, request: Request) -> JSONResponse | None:
-    if backend.limiter is None:
+def rate_limited(
+    backend: Backend, request: Request, limiter: RateLimiter | None
+) -> JSONResponse | None:
+    if limiter is None:
         return None
     key = client_key(
         dict(request.headers),
         request.client.host if request.client else None,
         backend.trust_proxy,
     )
-    wait = backend.limiter.check(key)
+    wait = limiter.check(key)
     if wait is None:
         return None
     log_request("rate_limited", client=key, retry_after=round(wait))
@@ -198,7 +246,7 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
     @app.post("/ask", response_model=None)
     def ask(request: AskRequest, http: Request) -> StreamingResponse | JSONResponse:
         backend: Backend = app.state.backend
-        if blocked := rate_limited(backend, http):
+        if blocked := rate_limited(backend, http, backend.limiter):
             return blocked
         thread = request.thread_id or uuid.uuid4().hex
         started = time.perf_counter()
@@ -248,7 +296,7 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
         request: ResumeRequest, http: Request
     ) -> StreamingResponse | JSONResponse:
         backend: Backend = app.state.backend
-        if blocked := rate_limited(backend, http):
+        if blocked := rate_limited(backend, http, backend.limiter):
             return blocked
         config = run_config(request.thread_id, request.user_id, backend.callbacks())
         if not backend.agent.get_state(config).next:
@@ -261,6 +309,40 @@ def create_app(make_backend: Callable[[], Backend]) -> FastAPI:
             headers=HEADERS,
         )
 
+    @app.post("/feedback", status_code=204, response_model=None)
+    def feedback(request: FeedbackRequest, http: Request) -> Response:
+        backend: Backend = app.state.backend
+        if backend.save_feedback is None:
+            raise HTTPException(status_code=503, detail="feedback is not enabled")
+        if blocked := rate_limited(backend, http, backend.feedback_limiter):
+            return blocked
+        snapshot = backend.agent.get_state(
+            {
+                "configurable": {
+                    "thread_id": request.thread_id,
+                    "checkpoint_id": request.answer_id,
+                }
+            }
+        )
+        if snapshot.next or not snapshot.values.get("answer"):
+            raise HTTPException(status_code=404, detail="no such answer")
+        row = build_feedback(
+            snapshot.values,
+            request.thread_id,
+            request.answer_id,
+            request.rating,
+            request.comment,
+            trace_of(backend, request.thread_id, request.answer_id),
+            backend.release,
+        )
+        backend.save_feedback(row)
+        if row.trace_id:
+            record_user_feedback(
+                backend.callbacks(), row.trace_id, row.rating, row.comment
+            )
+        log_request("feedback", thread_id=row.thread_id, rating=row.rating)
+        return Response(status_code=204)
+
     return app
 
 
@@ -268,6 +350,9 @@ def production_backend() -> Backend:
     """Real dependencies: Postgres persistence, the configured LLM, Voyage."""
     from contextlib import ExitStack
 
+    import psycopg
+
+    from dupla_entrada import feedback
     from dupla_entrada.config import settings
     from dupla_entrada.freshness import freshness_line
     from dupla_entrada.graph.agent import build_agent
@@ -305,6 +390,11 @@ def production_backend() -> Backend:
         gate_threshold=settings.jev_threshold,
     )
 
+    def save_feedback(row: Feedback) -> None:
+        # the owner's URL: the tools' role is read-only. A click is rare: one connection each.
+        with psycopg.connect(settings.database_url) as conn:
+            feedback.save(conn, row)
+
     def close() -> None:
         stack.close()
         flush_tracing()  # do not lose the last traces on shutdown
@@ -317,6 +407,9 @@ def production_backend() -> Backend:
         limiter=RateLimiter(settings.rate_limit_per_minute),
         trust_proxy=settings.trust_proxy,
         callbacks=lambda: tracing_callbacks(settings),
+        save_feedback=save_feedback,
+        feedback_limiter=RateLimiter(settings.rate_limit_per_minute * 3),
+        release=settings.release,
     )
 
 
