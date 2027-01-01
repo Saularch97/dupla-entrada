@@ -70,6 +70,20 @@ def net_income_selector(accounts: Sequence[Account]) -> tuple[Account, ...]:
     return (last,)
 
 
+def dre_level2_named(name_pattern: str) -> Selector:
+    """The level-2 income statement account with this name (insurers use other codes)."""
+
+    def select(accounts: Sequence[Account]) -> tuple[Account, ...]:
+        found = [
+            a
+            for a in _named(accounts, name_pattern)
+            if LEVEL2_DRE.match(a.account_code)
+        ]
+        return (_only(found, f"level-2 DRE /{name_pattern}/"),)
+
+    return select
+
+
 def equity_selector(accounts: Sequence[Account]) -> tuple[Account, ...]:
     """The level-2 balance sheet (liabilities side) account named 'Patrimônio Líquido' (2.03 or 2.07...)."""
     found = [
@@ -128,6 +142,11 @@ _DEFINITIONS: list[MetricDef] = [
     MetricDef("revenue", "non_financial", "DRE", by_code("3.01", r"venda de bens"), "DRE 3.01 'Receita de Venda de Bens e/ou Serviços'"),
     MetricDef("financial_intermediation_income", "bank", "DRE", by_code("3.01", r"intermedia"), "DRE 3.01 'Receitas de Intermediação Financeira'", notes="Not comparable with revenue (F9)"),
     MetricDef("gross_profit", "non_financial", "DRE", by_code("3.03", r"^resultado bruto$"), "DRE 3.03 'Resultado Bruto'"),
+    # net_income = these four, exactly (measured on every filing: decision 70)
+    MetricDef("operating_result", "non_financial", "DRE", dre_level2_named(r"^resultado antes do resultado financeiro"), "level-2 DRE account 'Resultado Antes do Resultado Financeiro e dos Tributos'", notes="Code varies: 3.05, 3.07"),
+    MetricDef("financial_result", "non_financial", "DRE", dre_level2_named(r"^resultado financeiro$"), "level-2 DRE account 'Resultado Financeiro'", notes="Code varies: 3.06, 3.08"),
+    MetricDef("income_tax", "non_financial", "DRE", dre_level2_named(r"^imposto de renda e contribui"), "level-2 DRE account 'Imposto de Renda e Contribuição Social sobre o Lucro'", notes="Negative when it is an expense"),
+    MetricDef("discontinued_operations", "non_financial", "DRE", dre_level2_named(r"^resultado l.quido de opera..es descontinuadas$"), "level-2 DRE account 'Resultado Líquido de Operações Descontinuadas'"),
     *_both("total_assets", "BPA", by_code("1", r"ativo total"), "BPA 1 'Ativo Total'"),
     *_both("total_liabilities", "BPP", by_code("2", r"passivo total"), "BPP 2 'Passivo Total' (includes equity: it equals total assets)"),
     *_both("equity", "BPP", equity_selector, "level-2 BPP account named 'Patrimônio Líquido'", notes="Code varies: 2.03, 2.05, 2.07, 2.08"),
@@ -166,4 +185,8 @@ SUGGESTIONS: dict[tuple[str, str], str | None] = {
     ("financial_intermediation_income", "non_financial"): "revenue",
     ("gross_profit", "bank"): None,
     ("gross_debt", "bank"): None,
+    ("operating_result", "bank"): None,
+    ("financial_result", "bank"): None,
+    ("income_tax", "bank"): None,
+    ("discontinued_operations", "bank"): None,
 }

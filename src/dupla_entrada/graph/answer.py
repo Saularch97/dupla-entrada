@@ -21,6 +21,7 @@ from dupla_entrada.graph.change import (
     visible,
     year_evidence,
 )
+from dupla_entrada.graph.profit_parts import PARTS, parts_shown, profit_sentences
 from dupla_entrada.graph.state import MetricOutcome, State
 from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
 from dupla_entrada.tools.schemas import NumericResult
@@ -29,7 +30,8 @@ from dupla_entrada.verify.dates import unsupported_payment_dates
 
 LABELS = {
     "net_income": "lucro líquido", "revenue": "receita", "financial_intermediation_income": "receita de intermediação financeira",
-    "gross_profit": "lucro bruto", "total_assets": "ativo total", "total_liabilities": "passivo total", "equity": "patrimônio líquido",
+    "gross_profit": "lucro bruto", "operating_result": "resultado operacional (antes do resultado financeiro e dos impostos)", "financial_result": "resultado financeiro",
+    "income_tax": "imposto de renda e contribuição social", "discontinued_operations": "resultado de operações descontinuadas", "total_assets": "ativo total", "total_liabilities": "passivo total", "equity": "patrimônio líquido",
     "cash": "caixa e equivalentes", "gross_debt": "dívida bruta", "eps": "lucro por ação", "net_margin": "margem líquida",
     "roe": "retorno sobre o patrimônio (ROE, sobre o patrimônio final do período)", "yoy_growth": "crescimento anual",
 }  # fmt: skip
@@ -111,8 +113,17 @@ def unavailable_line(outcome: MetricOutcome) -> str:
     return f"- {request.get('metric', '?')} (empresa {request.get('cvm_code', '?')}, {request.get('fiscal_year', '?')}): {error['error']}.{hint}"
 
 
+def without_parts(state: State) -> list[MetricOutcome]:
+    """What the model sees: the parts of the profit are written by code, after its answer."""
+    return [
+        o
+        for o in visible(state.get("numeric_results", []))
+        if not (is_auto(o) and o["request"]["metric"] in PARTS)
+    ]
+
+
 def build_user_prompt(state: State) -> str:
-    outcomes = visible(state.get("numeric_results", []))
+    outcomes = without_parts(state)
     facts = [fact_line(o["result"]) for o in outcomes if o.get("result")]
     unavailable = [
         unavailable_line(o) for o in outcomes if o.get("error") and o.get("request")
@@ -314,8 +325,9 @@ def synthesize_node(llm):
             }
             for n in sorted(set(answer.citations))
         ]
+        where = profit_sentences(state.get("numeric_results", []), state["question"])
         return {
-            "draft": answer.answer.strip(),
+            "draft": "\n\n".join(filter(None, (answer.answer.strip(), where))),
             "citations": cited,
             "synth_attempts": attempts,
             "final": False,
@@ -371,8 +383,9 @@ def verify_node(state: State) -> dict:
 def sources_of(state: State) -> list[dict]:
     """Provenance of the numbers shown (RN-11): one entry per result used."""
     out = []
-    for o in visible(state.get("numeric_results", [])):
-        r = o.get("result")
+    results = [o.get("result") for o in without_parts(state)]
+    results += parts_shown(state.get("numeric_results", []), state.get("question", ""))
+    for r in results:
         if r:
             out.append(
                 {

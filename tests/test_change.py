@@ -30,6 +30,7 @@ from dupla_entrada.graph.change import (
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.numeric import Plan, PlanSpec, plan_node
+from dupla_entrada.graph.profit_parts import PARTS
 from dupla_entrada.rag.generate import Answer
 
 WHY = "Por que o lucro da Suzano mudou em 2025?"
@@ -86,6 +87,7 @@ def test_plan_metrics_adds_valid_items_and_hides_the_ones_that_do_not_apply():
         ("net_income", 2025),
         ("net_income", 2024),
         ("yoy_growth", 2025),
+        *((part, year) for year in (2025, 2024) for part in PARTS),
     ]
     rejected = plan("financial_intermediation_income")
     assert rejected["plan"] == [] and len(rejected["plan_rejected"]) == 1
