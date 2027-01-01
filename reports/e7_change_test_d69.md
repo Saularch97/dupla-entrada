@@ -22,4 +22,5 @@ Quarter as cause: 17671-2025-revenue, 3980-2025-revenue, 9512-2024-net_income, 1
 - The code was committed before the run and the answers were not read. This is the second time the frozen questions are used (first: `e7_change_test.md`, decision 68); only counts and case ids were seen.
 - 3 and 4 are the same within the noise of the judge (it misses 2 of 8 real cases and raises false alarms).
 - **Not measured: whether the extra causes are right.** Fewer "not explained" is better only if the causes are true. On dev, the judge found no unsupported cause in the 30 mixed answers, but it compares an answer with its passages and would not notice a passage about another company.
+- **This set is spent:** two uses, and the code changed after this run (review of PR #17). It must not drive further tuning. The final code is measured on a new set: `e7_change_test_2.md`.
 - Source: CVM.

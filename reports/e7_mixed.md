@@ -35,7 +35,8 @@ Fonte: CVM
 | states a cause (sentences found by a regex) | 9 | 18 |
 | cites no document | 10 | 1 |
 
-- The tables above are this code: 30/30. These questions were used to develop the change, so 30/30 does not estimate new questions: see `reports/e7_change_test_d69.md`.
+- The tables above are this code: 30/30. These questions were used to develop the change, so 30/30 does not estimate new questions: see `reports/e7_change_test_2.md`.
+- The one "quarter as cause" (Localiza) cites a 4Q payment when it speaks of cash, and gives the year's own figures as the cause: read as a false alarm of the judge.
 - **An error found by reading, which no check caught:** Copel's fall was explained with the profit of its trading subsidiary (R$ 55.4 million; the group made R$ 2.69 billion). The name of the subsidiary was in a sentence about the quarter, which is removed. Passages whose stated profit is more than 10 times away from ours are now withheld.
 - Suzano still has no explanation: in its annual filing the text explains the quarter, and the year is only in tables.
 - Seen in Gerdau: the fall of the net income (69.2%) called a fall of the *adjusted* net income. The verifier checks the number, not its name.
