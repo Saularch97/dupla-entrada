@@ -318,7 +318,7 @@ Langfuse is optional: set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANG
 - **Coverage.** Statements cover the companies in the CVM DFP files for FY2024 and FY2025. Documents cover 30 companies. Notes to the statements are out of scope. Some metrics do not apply to banks.
 - **Labels.** The routing, refusal, mixed and most judge labels were written by an AI assistant, not a domain expert. A separate set of 30 numeric values was checked against published statements and CVM filing files.
 - **Hosting.** The app runs on Railway with the database on Neon. The database sleeps when idle and runs on a small server, so document questions can be slow.
-- **Not yet tried:** the write steps of the feedback loop against Langfuse. The web page was checked once in a real browser (one question, see decision 52) but has no automated browser tests.
+- **Not yet tried:** the write steps of the feedback loop against Langfuse. The web page was checked by hand in a real browser with one question ([screenshot](docs/browser-check-2027-01-01.png), decision 52); it has no automated browser tests.
 - **OpenAI only.** An Anthropic adapter exists but is incomplete and does not work with the agent.
 - **Single process.** Rate limit, token budget and circuit breaker live in memory.
 
