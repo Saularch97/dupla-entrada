@@ -101,6 +101,12 @@ def true_directions() -> dict[str, str]:
     }
 
 
+def require_directions(truth: dict[str, str], companies: list[str]) -> None:
+    missing = [c for c in companies if c not in truth]
+    if missing:
+        raise SystemExit(f"no net income growth in the golden file for: {missing}")
+
+
 class JudgeVerdict(BaseModel):
     has_causal_claim: bool
     supported: bool
@@ -180,6 +186,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
     args = parser.parse_args()
+    truth = true_directions()
+    require_directions(truth, COMPANIES)
     key = lambda k: k.get_secret_value() if k else None
     llm = make_llm(
         settings.generation_provider,
@@ -195,7 +203,6 @@ def main() -> None:
         InMemorySaver(),
         InMemoryStore(),
     )
-    truth = true_directions()
     wrong = {"up": "caiu", "down": "subiu"}
     mixed = [
         (t.format(c=c), truth[c] if t == WHY else None)
@@ -248,9 +255,9 @@ def main() -> None:
         f"| why it changed, other companies | {score('other')} |",
         f"| the question assumes the wrong direction | {score('wrong premise')} |",
         "",
-        "## Cases that failed a check",
-        "",
     ]
+    summary = "\n".join(lines)
+    lines += ["## Cases that failed a check", ""]
     for r in rows:
         if not (r["number_ok"] and r["doc_ok"] and r["cause_ok"]):
             lines += [
@@ -270,7 +277,7 @@ def main() -> None:
                 "",
             ]
     args.out.write_text("\n".join(lines) + "\n", "utf-8")
-    print("\n".join(lines[:19]))
+    print(summary)
 
 
 if __name__ == "__main__":

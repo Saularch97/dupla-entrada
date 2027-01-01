@@ -114,7 +114,8 @@ def visible(outcomes: list[MetricOutcome]) -> list[MetricOutcome]:
 
 
 def direction(metric: str, before: Decimal, after: Decimal) -> str:
-    """The change in words. A profit that turns into a loss is named, not just "fell"."""
+    """The change in words. A change of sign, or a deeper negative value, is named: "fell" alone
+    does not say that equity went below zero."""
     if before == after:
         return "NÃO MUDOU"
     if metric == "net_income":
@@ -128,7 +129,14 @@ def direction(metric: str, before: Decimal, after: Decimal) -> str:
                 if after > before
                 else "PIOROU, o prejuízo aumentou"
             )
-    return "AUMENTOU" if after > before else "CAIU"
+    moved = "AUMENTOU" if after > before else "CAIU"
+    if before < 0 <= after:
+        return f"{moved}, passou de negativo para positivo"
+    if after < 0 <= before:
+        return f"{moved}, passou de positivo para negativo"
+    if before < 0 and after < 0:
+        return f"{moved}, ficou {'menos' if after > before else 'mais'} negativo"
+    return moved
 
 
 def _shown(metric: str, value: Decimal, unit: str) -> str:
@@ -181,7 +189,10 @@ def change_lines(
                 continue
             rate = growth.get((code, metric, year))
             if rate:
-                moved = direction("", Decimal(0), Decimal(rate["value"]))
+                change = Decimal(rate["value"])
+                moved = (
+                    "NÃO MUDOU" if change == 0 else "AUMENTOU" if change > 0 else "CAIU"
+                )
                 lines.append(
                     f"- {rate['company_name']} | {name}: {moved} no exercício {year} em relação ao anterior"
                 )

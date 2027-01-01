@@ -1,5 +1,6 @@
 """Questions about a change (graph/change.py): the year before is fetched and code sets the direction."""
 
+import runpy
 from decimal import Decimal
 
 import pytest
@@ -97,8 +98,18 @@ def test_direction_of_a_profit_or_loss(before, after, expected):
     assert expected in direction("net_income", Decimal(before), Decimal(after))
 
 
-def test_loss_words_are_only_for_net_income():
-    assert direction("equity", Decimal(-7), Decimal(13)) == "AUMENTOU"
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        (-7, 13, "AUMENTOU, passou de negativo para positivo"),
+        (7, -13, "CAIU, passou de positivo para negativo"),
+        (-7, -3, "AUMENTOU, ficou menos negativo"),
+        (-3, -7, "CAIU, ficou mais negativo"),
+        (3, 7, "AUMENTOU"),
+    ],
+)
+def test_other_metrics_name_the_sign_without_loss_words(before, after, expected):
+    assert direction("equity", Decimal(before), Decimal(after)) == expected
 
 
 def outcome(value, year, metric="net_income", auto=False, error=None, **fields):
@@ -155,7 +166,7 @@ def test_without_the_level_of_the_year_before_the_growth_gives_the_direction():
     growth = outcome("-1.49", 2024, "yoy_growth", auto=True)
     results = [outcome("-7044706000", 2024), missing, growth]
     (line,) = change_lines(results, LABELS, WHY)
-    assert "CAIU no exercício 2024" in line
+    assert "CAIU no exercício 2024" in line and "negativo" not in line
     assert visible(results) == [results[0], growth]  # the failed extra is not reported
 
 
@@ -193,3 +204,10 @@ def test_the_year_before_alone_does_not_answer_for_a_missing_year():
     }  # fmt: skip
     _, status, reason = deterministic_failure(state)
     assert (status, reason) == ("refused", "no_data")
+
+
+def test_the_eval_stops_before_any_model_call_when_a_direction_is_missing():
+    check = runpy.run_path("scripts/eval_mixed.py")["require_directions"]
+    check({"Vale": "down"}, ["Vale"])
+    with pytest.raises(SystemExit, match="Suzano"):
+        check({"Vale": "down"}, ["Vale", "Suzano"])
