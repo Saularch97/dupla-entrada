@@ -65,6 +65,14 @@ def debt_parts(accounts: dict) -> dict[str, dict[str, Decimal] | None]:
     return splits
 
 
+def found(conn, cvm: int, metric: str, ref: str, scope: str, period: str) -> bool:
+    try:
+        calculate(conn, cvm, metric, date.fromisoformat(ref), scope, period=period)
+    except MetricError:
+        return False
+    return True
+
+
 def check(year: int, order: str, period: str) -> Counter[str]:
     counts: Counter[str] = Counter()
     banks = bank_codes(REGISTRY)
@@ -81,7 +89,7 @@ def check(year: int, order: str, period: str) -> Counter[str]:
             elif statement == "BPP" and not is_bank:
                 total = expected_value("gross_debt", accounts, False)
                 if not total:
-                    continue  # no debt, or an insurer without these lines
+                    continue  # no debt, or one of the two lines is missing (then it is None)
                 splits = debt_parts(accounts)
             else:
                 continue
@@ -89,6 +97,13 @@ def check(year: int, order: str, period: str) -> Counter[str]:
             for split, parts in splits.items():
                 if parts is None:
                     counts[f"{split}: lines not there"] += 1
+                    # the app must not find what this script does not: its name patterns are wider
+                    names = BANK if is_bank else COMPANY
+                    if statement == "DRE" and all(
+                        found(conn, cvm, m, ref, scope, period) for m in names
+                    ):
+                        counts["LINES ONLY THE APP FINDS"] += 1
+                        print("only the app:", cvm, ref, scope, period)
                     continue
                 adds_up = sum(parts.values()) == total
                 counts[f"{split}: {'adds up' if adds_up else 'does not add up'}"] += 1

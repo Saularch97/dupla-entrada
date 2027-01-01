@@ -123,6 +123,14 @@ def test_two_values_for_one_line_are_refused():
     assert part_sentences(twice, WHY) == ""
 
 
+@pytest.mark.parametrize("field", ["doc_id", "fiscal_year_end", "scope"])
+def test_a_total_and_parts_from_different_filings_are_not_mixed(field):
+    """A restated total must not be split with the parts of the first filing, even if they add up."""
+    first, *rest = SUZANO
+    restated = first | {"result": first["result"] | {field: "other"}}
+    assert part_sentences([restated, *rest], WHY) == ""
+
+
 def test_a_part_the_user_asked_for_is_not_planned_twice():
     asked = [item(year=2025), item(metric="financial_result", year=2025)]
     added = keys(add_parts(asked, WHY))

@@ -114,7 +114,7 @@ def add_parts(items: list[PlanItem], question: str) -> list[PlanItem]:
 def _statement(
     outcomes: list[MetricOutcome], code: int, year: int, split: Split
 ) -> Statement | None:
-    """The total and its parts, or None unless each is there once, in one scope, and they add up exactly."""
+    """The total and its parts, or None unless each is there once, all from one filing and scope, and they add up exactly."""
     found: Statement = {}
     for o in outcomes:
         request, result = o.get("request"), o.get("result")
@@ -130,7 +130,8 @@ def _statement(
         found[name] = result
     if len(found) != len(split.parts) + 1:
         return None
-    if len({r["scope"] for r in found.values()}) != 1:
+    filings = {(r["doc_id"], r["fiscal_year_end"], r["scope"]) for r in found.values()}
+    if len(filings) != 1:
         return None
     total = sum((Decimal(found[p]["value"]) for p in split.parts), Decimal(0))
     return found if total == Decimal(found[split.total]["value"]) else None
