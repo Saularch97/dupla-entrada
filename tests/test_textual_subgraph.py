@@ -266,7 +266,8 @@ def test_the_annual_search_runs_on_the_database(conn):  # noqa: F811
     assert ask_database(url, why, 1, []) == ["2025-12-31"]  # the latest year
     first_search = ["2025-03-31"] * 5
     assert ask_database(url, "Qual foi o lucro?", 1, [2025]) == first_search
-    assert ask_database(url, why, 1, [2031]) == first_search  # a year not in the data
+    # a year not in the data; the reason of a change is looked for in 10 passages
+    assert ask_database(url, why, 1, [2031]) == ["2025-03-31"] * 10
     assert ask_database(url, why, 999, [2025]) == []  # unknown company: no crash
 
 

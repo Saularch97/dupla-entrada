@@ -20,9 +20,9 @@ from dupla_entrada.graph.change_parts import (
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.numeric import get_metric_node, validate_plan
+from dupla_entrada.graph.reasons import NO_REASON, Chosen
 from dupla_entrada.metrics.definitions import DEFINITIONS
 from dupla_entrada.metrics.model import AccountNotFound
-from dupla_entrada.rag.generate import Answer
 from dupla_entrada.tools.core import get_metric
 from dupla_entrada.tools.schemas import MetricName
 
@@ -162,9 +162,9 @@ def test_leaving_the_sentence_out_is_logged_but_not_for_a_bank(caplog):
 
 def test_code_adds_the_sentence_after_the_answer_and_the_verifier_checks_it():
     state = {"question": WHY, "intent": "numeric", "numeric_results": SUZANO}
-    answer = Answer(answer="Os documentos não explicam.", citations=[], conclusive=True)
+    answer = Chosen(asks_more=False, chosen=[])
     out = synthesize_node(FakeLLM([answer]))(state)
-    assert out["draft"].startswith("Os documentos não explicam.\n\nNa demonstração")
+    assert f"{NO_REASON}\n\nNa demonstração" in out["draft"]
     assert verify_node({**state, **out})["verdict"]["ok"]
     wrong = out["draft"].replace("9,80", "9,90")
     assert not verify_node({**state, **out, "draft": wrong})["verdict"]["ok"]

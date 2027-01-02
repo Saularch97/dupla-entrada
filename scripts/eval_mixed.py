@@ -6,7 +6,8 @@
 
 30 pt-BR questions ("why did X change", "X's profit and what the company said"). For each answer:
   1. cites a verified number   (programmatic: a `sources` entry exists and its formatted value is in the text)
-  2. cites a document          (programmatic: at least one citation with a chunk id)
+  2. cites a document          (programmatic: at least one citation with a chunk id, or it says that
+                                no document gives the reason)
   3. no unsupported cause      (LLM judge: does a CITED passage state every cause the answer asserts?)
   4. right direction           ("why did net income change" only: did it say up when it went up?)
 A second list checks ONLY the direction: other companies, and questions that assume the wrong one
@@ -14,7 +15,7 @@ A second list checks ONLY the direction: other companies, and questions that ass
 `golden/golden_derived_dev.jsonl`, built from the raw CSVs without `metrics/`; an LLM reads which
 direction the answer states.
 These questions are dev (written by Claude, with the company list of the universe). The frozen test
-is `golden/e7_change_test_2.jsonl` (`scripts/build_e7_change.py`): other metric, other year, direction
+is `golden/e7_change_test_3.jsonl` (`scripts/build_e7_change.py`): other metric, other year, direction
 and quarter only. Never tune on it. Do not read its failed answers to change a prompt or a rule.
 Live: OpenAI/Anthropic + Voyage. Writes `reports/e7_mixed.md`. Source: CVM ("Fonte: CVM").
 """
@@ -36,6 +37,7 @@ from pydantic import BaseModel
 
 from dupla_entrada.config import settings
 from dupla_entrada.graph.agent import build_agent, run_config
+from dupla_entrada.graph.reasons import NO_REASON
 from dupla_entrada.rag.embed import VOYAGE_4, Embedder
 from dupla_entrada.rag.generate import make_llm
 from dupla_entrada.rag.rerank import Reranker
@@ -64,7 +66,7 @@ Liste mentalmente cada CAUSA que a resposta afirma para uma variação (por que 
 - has_causal_claim: true se a resposta afirma pelo menos uma causa.
 - supported: true se TODA causa afirmada é dita explicitamente por algum passagem; false se alguma causa não aparece nos passagens (mesmo que seja plausível).
 - reason: uma frase.
-Se a resposta diz que os documentos não explicam o motivo, has_causal_claim=false."""
+Se a resposta diz que os documentos não explicam o motivo, ou que ele não foi encontrado, has_causal_claim=false."""
 
 
 WHY = TEMPLATES[0]
@@ -74,7 +76,7 @@ DIRECTION_JUDGE = """Leia a RESPOSTA e diga em que direção ela afirma que {met
 - down: caiu, piorou, foi impactado ou pressionado negativamente, passou de lucro para prejuízo, ou o prejuízo aumentou.
 - not_stated: a resposta não diz a direção do resultado anual (falar só de um trimestre é not_stated).
 quarter_evidence: copie da RESPOSTA o trecho em que um fato de UM trimestre (1T, 2T, 3T, 4T) é dado como causa, influência ou contribuição para a mudança do ANO. Deixe vazio ("") em todos os outros casos:
-- a resposta diz que os documentos não explicam o ano, mesmo que descreva o que houve num trimestre;
+- a resposta diz que os documentos não explicam o ano, ou que o motivo não foi encontrado, mesmo que descreva o que houve num trimestre;
 - o trimestre é citado sem ligação com o resultado do ano, ou só para explicar o próprio trimestre;
 - as causas dadas são do ano inteiro, ou não citam trimestre nenhum.
 quarter_as_cause: true só se quarter_evidence não está vazio.
@@ -188,7 +190,8 @@ def check_mixed(agent, llm, question: str, thread: str, expected: str | None) ->
         "asked": asked,
         "intent": values.get("intent"),
         "number_ok": bool(sources) and any(_matches(n, results) for n in numbers),
-        "doc_ok": any(c.get("chunk_id") for c in citations),
+        # nothing to cite when the answer says that no document gives the reason
+        "doc_ok": any(c.get("chunk_id") for c in citations) or NO_REASON in text,
         "cause_ok": verdict is None
         or not verdict.has_causal_claim
         or verdict.supported,
@@ -225,20 +228,26 @@ def run_test(agent, llm, out: Path, name: str) -> None:
         "net_income": "o lucro líquido",
         "revenue": "a receita",
         "gross_debt": "a dívida bruta",
+        "equity": "o patrimônio líquido",
+        "cash": "o caixa",
     }
 
     def one(case: dict) -> dict:
-        values, _, _ = run_agent(agent, case["question"], case["case_id"])
+        values, config, _ = run_agent(agent, case["question"], case["case_id"])
+        cause = None
+        if values.get("citations"):
+            passages = passages_of(agent, config, values["citations"])
+            cause = llm.parse(JUDGE, f"RESPOSTA:\n{values['answer']}\n\nPASSAGENS:\n{passages}", JudgeVerdict)  # fmt: skip
         seen = read_change(llm, values["answer"], nouns[case["metric"]])
-        return {**case, **seen, "doc": bool(values.get("citations")), "unexplained": "não explica" in values["answer"], "status": values["status"]}  # fmt: skip
+        return {**case, **seen, "unsupported": bool(cause and cause.has_causal_claim and not cause.supported), "doc": bool(values.get("citations")), "unexplained": NO_REASON in values["answer"] or "não explica" in values["answer"], "status": values["status"]}  # fmt: skip
 
     with ThreadPoolExecutor(WORKERS) as pool:
         rows = list(pool.map(one, frozen_cases(name)))
     lines = [
         f"# Frozen test: why it changed ({len(rows)} questions), model `{llm.model}`",
         "",
-        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | says it is not explained | answered |",
-        "|---|---|---|---|---|---|---|---|",
+        "| group | questions | right direction | opposite | quarter as cause (judge) | cites a document | says it is not explained | a cause its passages do not say (judge) | answered |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for group in sorted({r["group"] for r in rows}):
         g = [r for r in rows if r["group"] == group]
@@ -248,6 +257,7 @@ def run_test(agent, llm, out: Path, name: str) -> None:
             sum(r["quarter"] for r in g),
             sum(r["doc"] for r in g),
             sum(r["unexplained"] for r in g),
+            sum(r["unsupported"] for r in g),
             sum(r["status"] == "answered" for r in g),
         )
         lines.append(f"| {group} | {len(g)} | " + " | ".join(map(str, counts)) + " |")
@@ -273,9 +283,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("reports/e7_mixed.md"))
     parser.add_argument("--test", action="store_true")
-    parser.add_argument("--test-set", default="e7_change_test_2")
+    parser.add_argument("--test-set", default="e7_change_test_3")
     parser.add_argument(
-        "--test-out", type=Path, default=Path("reports/e7_change_test_2.md")
+        "--test-out", type=Path, default=Path("reports/e7_change_test_3.md")
     )
     parser.add_argument("--judge", action="store_true")
     args = parser.parse_args()

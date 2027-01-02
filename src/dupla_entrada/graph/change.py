@@ -3,6 +3,7 @@
     asks_change(question)        is it a "why / how did it change" question? (pure, a regex)
     add_comparison(items, ...)   plan_metrics: adds the year before, and the growth, as `auto` items
     visible(outcomes)            what synthesize shows: an `auto` item that failed is not reported
+    the_change(outcomes)         the one change a simple question asks about, for `graph/reasons.py`
     change_lines(outcomes)       the direction, decided by code and given to the model as a fact
     year_evidence(evidence, ...) drops the results of a quarter: they do not explain the year
     without_quarters(text)       the same inside annual results, which also report the 4th quarter
@@ -16,6 +17,7 @@ carries the previous year's column: the level is missing, the direction is not.
 
 import re
 from calendar import monthrange
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -166,6 +168,10 @@ def next_quarter_end(year_end: date) -> date:
     years, month = divmod(year_end.month + 2, 12)
     year, month = year_end.year + years, month + 1
     return date(year, month, monthrange(year, month)[1])
+
+
+def sentences_of(text: str) -> list[str]:
+    return [s for s in _SENTENCE_END.split(text) if s.strip()]
 
 
 def without_quarters(text: str) -> str:
@@ -331,6 +337,59 @@ def _pairs(before: list[dict], after: list[dict]) -> list[tuple[dict, dict]]:
         for b in before
         if a["scope"] == b["scope"] and (not several or a["label"] == b["label"])
     ]
+
+
+@dataclass(frozen=True)
+class YearChange:
+    metric: str
+    before: dict  # the results of the two years
+    after: dict
+
+    @property
+    def old(self) -> Decimal:
+        return Decimal(self.before["value"])
+
+    @property
+    def new(self) -> Decimal:
+        return Decimal(self.after["value"])
+
+    def told(self) -> str:
+        """ "aumentou de R$ 1,00 bilhão (2024) para R$ 2,00 bilhões (2025)"."""
+        moved = direction(self.metric, self.old, self.new).lower()
+        values = (
+            f"{_shown(self.metric, Decimal(r['value']), r['unit'])} ({r['fiscal_year_end'][:4]})"
+            for r in (self.before, self.after)
+        )
+        return f"{moved}{',' if ',' in moved else ''} de " + " para ".join(values)
+
+    def explained_by(self, effect: str) -> bool:
+        """A loss does not explain a rise: `effect` is "raised" or "lowered"."""
+        return (effect == "raised") == (self.new > self.old)
+
+
+def the_change(outcomes: list[MetricOutcome], question: str) -> YearChange | None:
+    """The change, when the question is about one metric of one company in one year and both values
+    are there. Anything else (two companies, no year before, EPS per class) is left to the model."""
+    if not asks_about_the_year(question):
+        return None
+    asked = [o for o in outcomes if o.get("request") and not is_auto(o)]
+    if any(not o.get("result") for o in asked):
+        return None
+    targets = _years_by_target([o["request"] for o in asked])
+    if len(targets) != 1:
+        return None
+    (((code, metric), years),) = targets.items()
+    if len(years) > 2 or max(years) - min(years) > 1:
+        return None
+    levels, year = _levels(outcomes), max(years)
+    pairs = _pairs(
+        levels.get((code, metric, year - 1), []), levels.get((code, metric, year), [])
+    )
+    if len(pairs) != 1 or Decimal(pairs[0][0]["value"]) == Decimal(
+        pairs[0][1]["value"]
+    ):
+        return None
+    return YearChange(metric, *pairs[0])
 
 
 def change_lines(
