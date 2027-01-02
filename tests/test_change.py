@@ -31,6 +31,7 @@ from dupla_entrada.graph.change import (
 )
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.numeric import Plan, PlanSpec, plan_node
+from dupla_entrada.graph.reasons import NO_REASON, Chosen
 from dupla_entrada.rag.generate import Answer
 
 WHY = "Por que o lucro da Suzano mudou em 2025?"
@@ -147,6 +148,8 @@ def outcome(value, year, metric="net_income", auto=False, error=None, **fields):
         "version": 1,
         "doc_id": 1,
         "provenance": [],
+        "plan_type": "non_financial",
+        "rule_version": "1",
         **fields,
     }
     return {
@@ -278,13 +281,17 @@ def test_only_a_short_line_with_a_bar_is_a_page_mark(size, left):
     assert without_quarters(f"{line}\n\nA receita ajudou.") == left
 
 
+# the question asks for something else too, so the model writes the answer
+MORE = Chosen(asks_more=True, chosen=[])
+
+
 def test_the_answer_is_verified_against_the_original_passage():
     original = "Em 2025 a receita foi de R$ 5,55 bilhões e cresceu com novos contratos de longo prazo no mercado externo.\n\nNo 4T25 caiu."
     state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": [passage(1, "2025-12-31", text=original)], "evidence_ok": True}  # fmt: skip
     answer = Answer(conclusive=True, answer="A receita foi de R$ 5,55 bilhões [1].", citations=[1])  # fmt: skip
-    llm = FakeLLM([answer])
+    llm = FakeLLM([MORE, answer])
     out = synthesize_node(llm)(state)
-    assert "No 4T25 caiu" not in llm.prompts[0]
+    assert "No 4T25 caiu" not in llm.prompts[1]
     assert state["evidence"][0]["text"] == original
     assert verify_node({**state, **out, "numeric_results": []})["verdict"]["ok"]
 
@@ -459,9 +466,11 @@ def test_with_two_fiscal_year_ends_the_results_of_both_stay():
 def test_when_every_passage_is_a_quarter_the_answer_has_no_citation():
     state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": [passage(1, "2025-03-31")], "evidence_ok": True}  # fmt: skip
     text = "Os documentos consultados não explicam a mudança"
-    llm = FakeLLM([Answer(conclusive=False, answer=f"{text} [1].", citations=[1])])
+    llm = FakeLLM(
+        [MORE, Answer(conclusive=False, answer=f"{text} [1].", citations=[1])]
+    )
     out = synthesize_node(llm)(state)
-    assert "EVIDÊNCIAS:\n(nenhuma)" in llm.prompts[0]
+    assert "EVIDÊNCIAS:\n(nenhuma)" in llm.prompts[1]
     assert (out["draft"], out["citations"]) == (f"{text}.", [])
     assert out["status"] == "answered"
 
@@ -492,11 +501,12 @@ def test_synthesize_does_not_send_or_accept_a_quarter_as_the_cause():
     evidence = [passage(1, "2025-03-31", text="câmbio do trimestre"), passage(3, "2025-12-31", text="câmbio do ano")]  # fmt: skip
     state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": evidence, "evidence_ok": True}  # fmt: skip
     good = Answer(conclusive=True, answer="O câmbio do ano ajudou [3].", citations=[3])
-    llm = FakeLLM([good])
+    llm = FakeLLM([MORE, good])
     out = synthesize_node(llm)(state)
-    assert "câmbio do ano" in llm.prompts[0]
-    assert llm.prompts[0].endswith(CHANGE_REMINDER)
-    assert "câmbio do trimestre" not in llm.prompts[0]
+    assert "câmbio do ano" in llm.prompts[1]
+    assert CHANGE_REMINDER in llm.prompts[1]
+    assert NO_REASON in llm.prompts[1]
+    assert "câmbio do trimestre" not in llm.prompts[1]
     assert [c["n"] for c in out["citations"]] == [3]
     bad = Answer(conclusive=True, answer="O câmbio ajudou [1].", citations=[1])
-    assert "citação" in synthesize_node(FakeLLM([bad]))(state)["feedback"][0]
+    assert "citação" in synthesize_node(FakeLLM([MORE, bad]))(state)["feedback"][0]

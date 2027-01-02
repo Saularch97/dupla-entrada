@@ -40,6 +40,7 @@ def test_the_frozen_test_file_has_not_changed():
         "golden_derived_test",
         "e7_change_test",
         "e7_change_test_2",
+        "e7_change_test_3",
     ):
         expected = (GOLDEN / f"{name}.sha256").read_text().split()[0]
 

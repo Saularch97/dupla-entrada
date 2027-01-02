@@ -29,11 +29,15 @@ SETS = {
     "e7_change_test": ((2025, "revenue"), (2024, "net_income"), (2025, "net_income")),
     # the first set was used for decisions 68 and 69
     "e7_change_test_2": ((2024, "revenue"), (2025, "gross_debt")),
+    # and the second for 69 and 71: only metrics never asked about before are left
+    "e7_change_test_3": ((2024, "equity"), (2025, "cash")),
 }
 NOUN = {
     "net_income": "o lucro líquido",
     "revenue": "a receita",
     "gross_debt": "a dívida bruta",
+    "equity": "o patrimônio líquido",
+    "cash": "o caixa",
 }
 TEMPLATES = (
     "Por que {noun} da {c} mudou em {y}?",

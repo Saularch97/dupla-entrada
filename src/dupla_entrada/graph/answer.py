@@ -18,12 +18,21 @@ from dupla_entrada.graph.change import (
     CHANGE_RULES,
     change_lines,
     is_auto,
+    the_change,
     visible,
     year_evidence,
 )
 from dupla_entrada.graph.change_parts import PARTS, part_sentences, parts_shown
+from dupla_entrada.graph.reasons import (
+    NO_REASON,
+    NOT_CHECKED,
+    candidates,
+    checked_reasons,
+    choose_reasons,
+    written_answer,
+)
 from dupla_entrada.graph.state import MetricOutcome, State
-from dupla_entrada.rag.generate import INCONCLUSIVE, Answer
+from dupla_entrada.rag.generate import INCONCLUSIVE, TOP_EVIDENCE, Answer
 from dupla_entrada.tools.schemas import NumericResult
 from dupla_entrada.verify.answer import verify_answer
 from dupla_entrada.verify.dates import unsupported_payment_dates
@@ -40,6 +49,7 @@ LABELS = {
     "roe": "retorno sobre o patrimônio (ROE, sobre o patrimônio final do período)", "yoy_growth": "crescimento anual",
 }  # fmt: skip
 SCOPES = {"consolidated": "consolidado", "individual": "individual"}
+EFFECTS = {"raised": "fez subir", "lowered": "fez cair", "unclear": "o documento não diz se fez subir ou cair"}  # fmt: skip
 SAFE = (
     "Não consegui verificar os números desta resposta contra os dados da CVM, por isso não vou "
     "apresentá-los. Tente reformular a pergunta ou pedir uma métrica de cada vez."
@@ -115,6 +125,11 @@ def unavailable_line(outcome: MetricOutcome) -> str:
     request = outcome.get("request") or {}
     hint = f" Sugestão: {error['suggestion']}." if error.get("suggestion") else ""
     return f"- {request.get('metric', '?')} (empresa {request.get('cvm_code', '?')}, {request.get('fiscal_year', '?')}): {error['error']}.{hint}"
+
+
+def with_article(metric: str) -> str:
+    name = LABELS.get(metric, metric).split(" (")[0]
+    return ("A " if name.startswith(("receita", "dívida", "margem")) else "O ") + name
 
 
 def without_parts(state: State) -> list[MetricOutcome]:
@@ -257,6 +272,65 @@ def deterministic_failure(state: State) -> tuple[str, str, str | None] | None:
     return None
 
 
+def is_plain(state: State) -> bool:
+    """Nothing else has to be told: no refused or failed item, no warning."""
+    return not (
+        state.get("plan_rejected")
+        or state.get("sanity_warnings")
+        or any(
+            o.get("error") and not is_auto(o) for o in state.get("numeric_results", [])
+        )
+    )
+
+
+def change_answer(
+    llm, state: State, evidence: list[dict]
+) -> tuple[Answer | None, str, set[int]]:
+    """(the answer written by code, "", ...) for a question only about one change of a year.
+
+    (None, a section for the prompt, the passages it cites) when it asks for more: the model writes,
+    but is told which reasons were checked. (None, "", ...) when it is another kind of question."""
+    change = the_change(state.get("numeric_results", []), state["question"])
+    # the names of the parts are plural ("as debêntures"): those are left to the model too
+    if change is None or change.metric in PARTS:
+        return None, "", set()
+    lines = change_lines(state["numeric_results"], LABELS, state["question"])
+    options = candidates(
+        change.metric, int(change.after["fiscal_year_end"][:4]), evidence
+    )
+    chosen = choose_reasons(llm, state["question"], "\n".join(lines), options)
+    if chosen is None:
+        section = f'MOTIVO da mudança: não foi conferido. Escreva exatamente "{NOT_CHECKED}" e não sugira nenhuma causa.'
+        return None, section, set()
+    results = [
+        NumericResult.model_validate(o["result"])
+        for o in state["numeric_results"]
+        if o.get("result")
+    ]
+    reasons = checked_reasons(change.metric, chosen, options, evidence, results)
+    if chosen.asks_more or not is_plain(state):
+        checked = "\n".join(
+            f"- [{r.n}] {r.text} (efeito: {EFFECTS[r.effect]})" for r in reasons
+        )
+        section = (
+            "MOTIVOS CONFERIDOS da mudança (não dê nenhum outro):\n" + checked
+            if reasons
+            else f'MOTIVO da mudança: não foi encontrado. Escreva exatamente "{NO_REASON}" e não sugira nenhuma causa.'
+        )
+        return None, section, {r.n for r in reasons}
+    restated = [
+        f" O valor original publicado de {r['fiscal_year_end'][:4]} era "
+        f"{format_value(Decimal(r['original_value']), r['unit'])}, depois reapresentado pela companhia."
+        for r in (change.before, change.after)
+        if restated_note(r)
+    ]
+    scope = SCOPES.get(change.after["scope"], change.after["scope"])
+    text, cited = written_answer(
+        change, with_article(change.metric), scope, "".join(restated), reasons
+    )
+    return Answer(conclusive=True, answer=text, citations=cited), "", set(cited)
+
+
 # --- nodes ---------------------------------------------------------------------------
 
 
@@ -279,8 +353,16 @@ def synthesize_node(llm):
             state.get("numeric_results", []),
             state["question"],
         )
-        prompt = build_user_prompt({**state, "evidence": evidence})
-        answer = llm.parse(SYSTEM, prompt, Answer)
+        answer, checked, used = change_answer(llm, state, evidence)
+        if answer is None:
+            # the model that writes gets the best passages only, and those of the checked reasons
+            few = [
+                e for i, e in enumerate(evidence) if i < TOP_EVIDENCE or e["n"] in used
+            ]
+            prompt = build_user_prompt({**state, "evidence": few})
+            answer = llm.parse(
+                SYSTEM, "\n\n".join(filter(None, (prompt, checked))), Answer
+            )
         # the prompt's section names are not citations
         answer = answer.model_copy(
             update={

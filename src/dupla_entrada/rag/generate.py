@@ -28,6 +28,7 @@ INCONCLUSIVE = (
 )
 SOURCE = "Fonte: CVM"
 MAX_ATTEMPTS = 2
+MAX_OUTPUT_TOKENS = 4000  # several times an answer of 6 sentences or a plan
 
 SYSTEM = """Você responde perguntas sobre empresas listadas na bolsa brasileira.
 
@@ -244,18 +245,28 @@ class OpenAILLM:
         self.output_tokens = 0
         self.calls = 0
 
-    def parse(self, system: str, user: str, schema: type[BaseModel]):
-        """Structured output of any Pydantic `schema`; raises `LLMOutputError` when unusable."""
-        response = self.client.chat.completions.parse(
+    def _complete(self, system: str, user: str, schema: type[BaseModel]):
+        return self.client.chat.completions.parse(
             model=self.model,
             # the default (1) made the same question right or wrong by chance
             temperature=0,
+            # without a limit, a reply that kept copying a table ran for more than a minute
+            max_completion_tokens=MAX_OUTPUT_TOKENS,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
             response_format=schema,
         )
+
+    def parse(self, system: str, user: str, schema: type[BaseModel]):
+        """Structured output of any Pydantic `schema`; raises `LLMOutputError` when unusable."""
+        from openai import LengthFinishReasonError
+
+        try:
+            response = self._complete(system, user, schema)
+        except LengthFinishReasonError as error:
+            raise LLMOutputError("unusable output (finish_reason=length)") from error
         self.calls += 1
         if response.usage:
             self.input_tokens += response.usage.prompt_tokens

@@ -66,6 +66,14 @@ def grade(
     return bool(audit_facts) or bool(reranked and reranked[0]["score"] >= min_score)
 
 
+# to look for the reason of a change: that step only copies sentences, so more text does not hurt
+CHANGE_EVIDENCE = 10
+
+
+def passages_for(question: str) -> int:
+    return CHANGE_EVIDENCE if asks_about_the_year(question) else TOP_EVIDENCE
+
+
 def build_evidence_dicts(
     reranked: list[dict], audit_facts: list[dict], top: int = TOP_EVIDENCE
 ) -> list[dict]:
@@ -190,7 +198,11 @@ def textual_subgraph(
         ranked, facts = state.get("reranked", []), state.get("audit_facts", [])
         ok = grade(ranked, facts, min_score)
         return {
-            "evidence": build_evidence_dicts(ranked, facts) if ok else [],
+            "evidence": build_evidence_dicts(
+                ranked, facts, passages_for(state["question"])
+            )
+            if ok
+            else [],
             "evidence_ok": ok,
         }
 
@@ -251,7 +263,7 @@ def db_textual_subgraph(database_url: str, embedder, reranker) -> CompiledStateG
 
     return textual_subgraph(
         find,
-        lambda q, c: reranker.rerank(q, c, TOP_EVIDENCE),
+        lambda q, c: reranker.rerank(q, c, CHANGE_EVIDENCE),
         audit,
         find_annual=find_annual,
     )

@@ -29,7 +29,7 @@ DEBT = "Por que a dívida bruta da {c} mudou em 2024?"
 COLUMNS = ("build", "id", "question", "verdict", "problem", "note")
 VERDICTS = ("right", "partly", "wrong", "unsure")
 _NO_CAUSE = re.compile(
-    r"\bnão (?:explic|esclarec|inform|indic|apresent|mencion|detalh)\w*|\b(?:não há|sem) (?:uma )?explica",
+    r"\bnão (?:explic|esclarec|inform|indic|apresent|mencion|detalh)\w*|\b(?:não há|sem) (?:uma )?explica|\bnão encontramos o motivo",
     re.IGNORECASE,
 )
 CODE_SENTENCE = ("Na demonstração de resultados", "No balanço")
