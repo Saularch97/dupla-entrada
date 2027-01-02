@@ -1,6 +1,9 @@
 """The reason of a change must be in a document, or the answer says that it was not found."""
 
+from types import SimpleNamespace
+
 import pytest
+from openai import LengthFinishReasonError
 from test_change import BEFORE, NOW, WHY, outcome, passage
 
 from dupla_entrada.graph.answer import synthesize_node, verify_node
@@ -8,12 +11,22 @@ from dupla_entrada.graph.change import the_change
 from dupla_entrada.graph.fake_llm import FakeLLM
 from dupla_entrada.graph.reasons import (
     NO_REASON,
+    NOT_CHECKED,
     Chosen,
     Reason,
+    Told,
     candidates,
     checked_reasons,
+    written_answer,
 )
-from dupla_entrada.rag.generate import Answer, LLMOutputError
+from dupla_entrada.graph.textual import passages_for
+from dupla_entrada.rag.generate import (
+    MAX_OUTPUT_TOKENS,
+    TOP_EVIDENCE,
+    Answer,
+    LLMOutputError,
+    OpenAILLM,
+)
 
 DEBT, PROFIT = "gross_debt", "net_income"
 FX = "Em 2025 o lucro líquido foi influenciado pelo ganho com variação cambial."
@@ -135,13 +148,49 @@ def test_what_does_not_explain_the_direction_is_told_apart(effect, words):
     assert "Motivo, segundo" not in out["draft"]
 
 
-def test_an_unusable_reply_is_no_reason():
-    class Cut(FakeLLM):
+def test_a_failed_call_is_not_told_as_no_reason():
+    class FailsOnce(FakeLLM):
         def parse(self, system, user, schema):
-            raise LLMOutputError("length")
+            if schema is Chosen:
+                raise LLMOutputError("length")
+            return super().parse(system, user, schema)
 
+    answer = Answer(conclusive=True, answer=f"Subiu. {NOT_CHECKED}", citations=[])
+    llm = FailsOnce([answer])
     state = {"question": WHY, "intent": "mixed", "numeric_results": [NOW, BEFORE], "evidence": [], "evidence_ok": False}  # fmt: skip
-    assert NO_REASON in synthesize_node(Cut([]))(state)["draft"]
+    assert NO_REASON not in synthesize_node(llm)(state)["draft"]
+    assert NOT_CHECKED in llm.prompts[0] and NO_REASON not in llm.prompts[0]
+
+
+def test_a_fourth_reason_is_not_shown_as_the_opposite():
+    change = the_change([NOW, BEFORE], WHY)
+    reasons = [Told(1, f"motivo {n}", "raised") for n in range(4)]
+    text, _ = written_answer(change, "O lucro", "consolidado", "", reasons)
+    assert "motivo 2" in text and "motivo 3" not in text and "contrário" not in text
+
+
+def test_a_list_with_a_quarter_is_not_added_to_the_sentence():
+    text = (
+        "Em 2025 o lucro líquido cresceu, explicado por: No 4T25 houve venda de ativos."
+    )
+    assert picked(text) == ["Em 2025 o lucro líquido cresceu, explicado por:"]
+
+
+def test_a_reply_cut_by_the_limit_is_an_unusable_output():
+    class Completions:
+        def parse(self, **kwargs):
+            assert kwargs["max_completion_tokens"] == MAX_OUTPUT_TOKENS
+            usage = SimpleNamespace(usage=None)
+            raise LengthFinishReasonError(completion=usage)
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+    with pytest.raises(LLMOutputError):
+        OpenAILLM("m", client=client).parse("s", "u", Chosen)
+
+
+def test_only_the_reason_of_a_change_reads_more_passages():
+    assert passages_for(WHY) == 10
+    assert passages_for("Qual foi o lucro em 2025?") == TOP_EVIDENCE
 
 
 def test_when_more_is_asked_the_model_writes_with_the_checked_reasons():

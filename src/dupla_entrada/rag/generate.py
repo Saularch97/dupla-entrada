@@ -28,7 +28,7 @@ INCONCLUSIVE = (
 )
 SOURCE = "Fonte: CVM"
 MAX_ATTEMPTS = 2
-MAX_OUTPUT_TOKENS = 1500  # the longest normal reply is under 1000
+MAX_OUTPUT_TOKENS = 4000  # several times an answer of 6 sentences or a plan
 
 SYSTEM = """Você responde perguntas sobre empresas listadas na bolsa brasileira.
 

@@ -26,6 +26,8 @@ from dupla_entrada.verify.answer import verify_answer
 logger = logging.getLogger(__name__)
 
 NO_REASON = "Não encontramos o motivo dessa mudança nos documentos da nossa base."
+# a failed call says nothing about the documents
+NOT_CHECKED = "Não foi possível conferir agora o motivo dessa mudança."
 MAX_REASONS = 3
 MAX_CANDIDATES = 15
 MAX_SENTENCE = 700
@@ -224,7 +226,12 @@ def candidates(metric: str, year: int, evidence: list[dict]) -> list[Candidate]:
                 metric, sentence, around, year
             ):
                 if sentence.endswith(":"):  # "explained by:" and a list
-                    sentence = text[at : end + AROUND]
+                    longer = text[at : end + AROUND]
+                    if (
+                        not is_table(longer)
+                        and without_quarters(longer).split() == longer.split()
+                    ):
+                        sentence = longer
                 if not any(_same(sentence, c.sentence) for c in found):
                     before = text[max(0, at - AROUND) : at].strip()
                     found.append(Candidate(e["n"], sentence, before))
@@ -232,7 +239,10 @@ def candidates(metric: str, year: int, evidence: list[dict]) -> list[Candidate]:
     return found[:MAX_CANDIDATES]
 
 
-def choose_reasons(llm, question: str, line: str, options: list[Candidate]) -> Chosen:
+def choose_reasons(
+    llm, question: str, line: str, options: list[Candidate]
+) -> Chosen | None:
+    """None when the model failed: that is not the same as no reason."""
     listed = "\n".join(
         f'<frase numero="{i}">\n(antes dela: {c.before})\nFRASE: {c.sentence}\n</frase>'
         for i, c in enumerate(options, start=1)
@@ -246,7 +256,7 @@ def choose_reasons(llm, question: str, line: str, options: list[Candidate]) -> C
         return llm.parse(SYSTEM, prompt, Chosen)
     except LLMOutputError as error:
         logger.warning("no reasons read: %s", error)
-        return Chosen(asks_more=False, chosen=[])
+        return None
 
 
 def checked_reasons(
@@ -288,7 +298,11 @@ def written_answer(
         r for r in reasons if r.effect != "unclear" and change.explained_by(r.effect)
     ][:MAX_REASONS]
     unclear = [r for r in reasons if r.effect == "unclear"][:MAX_REASONS]
-    against = [r for r in reasons if r not in ours + unclear][:MAX_REASONS]
+    against = [
+        r
+        for r in reasons
+        if r.effect != "unclear" and not change.explained_by(r.effect)
+    ][:MAX_REASONS]
     text = [
         f"{name} da {change.after['company_name']} {change.told()}, no {scope}.{note}"
     ]

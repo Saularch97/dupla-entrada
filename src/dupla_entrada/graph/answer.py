@@ -25,6 +25,7 @@ from dupla_entrada.graph.change import (
 from dupla_entrada.graph.change_parts import PARTS, part_sentences, parts_shown
 from dupla_entrada.graph.reasons import (
     NO_REASON,
+    NOT_CHECKED,
     candidates,
     checked_reasons,
     choose_reasons,
@@ -290,13 +291,17 @@ def change_answer(
     (None, a section for the prompt, the passages it cites) when it asks for more: the model writes,
     but is told which reasons were checked. (None, "", ...) when it is another kind of question."""
     change = the_change(state.get("numeric_results", []), state["question"])
-    if change is None:
+    # the names of the parts are plural ("as debêntures"): those are left to the model too
+    if change is None or change.metric in PARTS:
         return None, "", set()
     lines = change_lines(state["numeric_results"], LABELS, state["question"])
     options = candidates(
         change.metric, int(change.after["fiscal_year_end"][:4]), evidence
     )
     chosen = choose_reasons(llm, state["question"], "\n".join(lines), options)
+    if chosen is None:
+        section = f'MOTIVO da mudança: não foi conferido. Escreva exatamente "{NOT_CHECKED}" e não sugira nenhuma causa.'
+        return None, section, set()
     results = [
         NumericResult.model_validate(o["result"])
         for o in state["numeric_results"]
